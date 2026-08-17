@@ -10,7 +10,7 @@ From mathcomp Require Import seq choice zify fintype finmap bigop finset.
 From mathcomp Require Import finfun order ssralg poly ssrnum matrix.
 From mathcomp Require Import sesquilinear interval ssrint intdiv archimedean.
 From mathcomp Require Import interval_inference all_classical classical_sets.
-From mathcomp Require Import wochoice.
+From mathcomp Require Import set_interval wochoice.
 
 (* Override the instance in pseudometric_structure.v from mathcomp analysis.
    More general (defined only for zmodtypes there ) *)
@@ -36,6 +36,8 @@ Add Search Blacklist "phant_Build".
 Add Search Blacklist "_subdef".
 
 Set Bullet Behavior "Strict Subproofs".
+
+Print Module Theory.
 
 Module Alignments_until_Real.
 
@@ -272,12 +274,12 @@ Ltac move_gen_fun := move/gen_fun5 || move/gen_fun4 || move/gen_fun3
   || move/gen_fun2 || move/gen_fun1 ||
   fail "top assumption is not a (possibly quantified) function equality".
 
-Notation "[ 'funext' ]" := ltac:(lazymatch goal with
+Notation "'[' 'funext' ']'" := ltac:(lazymatch goal with
   | |- _ = _ -> _ =>
     fail "top assumption is an equality, no extensionality can apply"
   | |- _ => move_gen_fun end).
 
-Notation "[ 'gen' ]" := ltac:(try move/[funext] ; move_gen_fun).
+Notation "'[' 'gen' ']'" := ltac:(try move/[funext] ; move_gen_fun).
 
 (****************************************************************************)
 (* specialize the top assumption during intros [move=> ... /[spec x] *)
@@ -285,20 +287,20 @@ Notation "[ 'gen' ]" := ltac:(try move/[funext] ; move_gen_fun).
 
 Ltac spec_tactic x := let H := fresh "_top_" in move=>H ; move:{H}(H x).
 
-Notation "[ 'spec' specarg1 ]" := ltac:(spec_tactic specarg1).
+Notation "'[' 'spec' specarg1 ']'" := ltac:(spec_tactic specarg1).
 
-Notation "[ 'spec' specarg1 | specarg2 ]" := ltac:( spec_tactic specarg1 ; spec_tactic specarg2).
+Notation "'[' 'spec' specarg1 | specarg2 ']'" := ltac:( spec_tactic specarg1 ; spec_tactic specarg2).
 
-Notation "[ 'spec' specarg1 | specarg2 | specarg3 ]" :=
+Notation "'[' 'spec' specarg1 | specarg2 | specarg3 ']'" :=
   ltac:(spec_tactic specarg1 ; spec_tactic specarg2 ; spec_tactic specarg3).
 
-Notation "[ 'spec' ]" :=
+Notation "'[' 'spec' ']'" :=
   ltac:(unfold all,imp ; let H := fresh "_top_" in let arg := fresh "x" in lazymatch goal with
   | |- (forall _: ?A, _) -> _ => have arg : A ;
     last (move=>H ; move:{H} arg (H arg) ; try move=> _)
   | |- _ => fail "not a product type in top assumption" end).
 
-Notation "[ 'spec' 'by' [ ] ]" := ltac:(move/[spec] ; first by []).
+Notation "'[' 'spec' 'by' [ ] ']'" := ltac:(move/[spec] ; first by []).
 
 (****************************************************************************)
 (* replaces [ε ?P] with x such that [P x], adding [exists x, P x] as a goal *)
@@ -6744,6 +6746,108 @@ Definition sum {A : Type'} : (A -> Prop) -> (A -> Real) -> Real := @iterate A Re
 Lemma sum_def {A : Type'} : heq (@sum A) (@iterate A Real real_add).
 Proof. exact (REFL (@sum A)). Qed.
 
+Section nproduct.
+Context (f : nat -> nat) (s : set nat).
+
+Lemma nproduct_nat m n : nproduct (dotdot m n) f = \prod_(m <= i < n.+1) f i.
+Proof. exact: iterate_nat. Qed.
+
+Lemma nproduct_ord n : nproduct (dotdot 0 n) f = \prod_(i < n.+1) f i.
+Proof. exact: iterate_ord. Qed.
+
+Lemma nproduct_nat_cond m n : nproduct (s `&` dotdot m n : num -> Prop) f = \prod_(m <= i < n.+1 | s i) f i.
+Proof. exact: iterate_nat_cond. Qed.
+
+Lemma nproduct_ord_cond n : nproduct (s `&` dotdot 0 n : num -> Prop) f = \prod_(i < n.+1 | s i) f i.
+Proof. exact: iterate_ord_cond. Qed.
+End nproduct.
+
+Open Scope ring_scope.
+
+Section iproduct.
+Context (f : nat -> ssrint.int) (s : set nat).
+Local Ltac derive_from lem := by apply (@lem (pointed int) 1).
+
+Lemma iproduct_nat m n : iproduct (dotdot m n) f = \prod_(m <= i < n.+1) f i.
+Proof. derive_from iterate_nat. Qed.
+
+Lemma iproduct_ord n : iproduct (dotdot 0 n) f = \prod_(i < n.+1) f i.
+Proof. derive_from iterate_ord. Qed.
+
+Lemma iproduct_nat_cond m n : iproduct (s `&` dotdot m n : num -> Prop) f = \prod_(m <= i < n.+1 | s i) f i.
+Proof. derive_from iterate_nat_cond. Qed.
+
+Lemma iproduct_ord_cond n : iproduct (s `&` dotdot 0 n : num -> Prop) f = \prod_(i < n.+1 | s i) f i.
+Proof. derive_from iterate_ord_cond. Qed.
+End iproduct.
+
+Section product.
+Context (f : nat -> R) (s : set nat).
+
+Lemma product_nat m n : product (dotdot m n) f = \prod_(m <= i < n.+1) f i.
+Proof. exact: iterate_nat. Qed.
+
+Lemma product_ord n : product (dotdot 0 n) f = \prod_(i < n.+1) f i.
+Proof. exact: iterate_ord. Qed.
+
+Lemma product_nat_cond m n : product (s `&` dotdot m n : num -> Prop) f = \prod_(m <= i < n.+1 | s i) f i.
+Proof. exact: iterate_nat_cond. Qed.
+
+Lemma product_ord_cond n : product (s `&` dotdot 0 n : num -> Prop) f = \prod_(i < n.+1 | s i) f i.
+Proof. exact: iterate_ord_cond. Qed.
+End product.
+
+Section nsum.
+Context (f : nat -> nat) (s : set nat).
+
+Lemma nsum_nat m n : nsum (dotdot m n) f = \sum_(m <= i < n.+1) f i.
+Proof. exact: iterate_nat. Qed.
+
+Lemma nsum_ord n : nsum (dotdot 0 n) f = \sum_(i < n.+1) f i.
+Proof. exact: iterate_ord. Qed.
+
+Lemma nsum_nat_cond m n : nsum (s `&` dotdot m n : num -> Prop) f = \sum_(m <= i < n.+1 | s i) f i.
+Proof. exact: iterate_nat_cond. Qed.
+
+Lemma nsum_ord_cond n : nsum (s `&` dotdot 0 n : num -> Prop) f = \sum_(i < n.+1 | s i) f i.
+Proof. exact: iterate_ord_cond. Qed.
+End nsum.
+
+Open Scope ring_scope.
+
+Section isum.
+Context (f : nat -> ssrint.int) (s : set nat).
+Local Ltac derive_from lem := exact: (@lem (pointed int)).
+
+Lemma isum_nat m n : isum (dotdot m n) f = \sum_(m <= i < n.+1) f i.
+Proof. derive_from iterate_nat. Qed.
+
+Lemma isum_ord n : isum (dotdot 0 n) f = \sum_(i < n.+1) f i.
+Proof. derive_from iterate_ord. Qed.
+
+Lemma isum_nat_cond m n : isum (s `&` dotdot m n : num -> Prop) f = \sum_(m <= i < n.+1 | s i) f i.
+Proof. derive_from iterate_nat_cond. Qed.
+
+Lemma isum_ord_cond n : isum (s `&` dotdot 0 n : num -> Prop) f = \sum_(i < n.+1 | s i) f i.
+Proof. derive_from iterate_ord_cond. Qed.
+End isum.
+
+Section sum.
+Context (f : nat -> R) (s : set nat).
+
+Lemma sum_nat m n : sum (dotdot m n) f = \sum_(m <= i < n.+1) f i.
+Proof. exact: iterate_nat. Qed.
+
+Lemma sum_ord n : sum (dotdot 0 n) f = \sum_(i < n.+1) f i.
+Proof. exact: iterate_ord. Qed.
+
+Lemma sum_nat_cond m n : sum (s `&` dotdot m n : num -> Prop) f = \sum_(m <= i < n.+1 | s i) f i.
+Proof. exact: iterate_nat_cond. Qed.
+
+Lemma sum_ord_cond n : sum (s `&` dotdot 0 n : num -> Prop) f = \sum_(i < n.+1 | s i) f i.
+Proof. exact: iterate_ord_cond. Qed.
+End sum.
+
 Definition polynomial_function : (Real -> Real) -> Prop := fun f =>
   exists P : polynomial R, f = horner P.
 
@@ -7010,7 +7114,7 @@ Proof.
   by move=> ? ; apply/rowP => -[].
 Qed.
 
-Notation "[ 'rowE' ]" := ltac:(apply: rowE).
+Notation "'[' 'rowE' ']'" := ltac:(apply: rowE).
 
 Lemma lambda_def {A B : Type'} : heq (@lambda A B) (fun h94688 : num -> A => @ε (cart A B) (fun f : cart A B => all (fun i : num => (hand (le (NUMERAL (BIT1 h0)) i) (le i (@dimindex B (@UNIV B)))) -> heq (@dollar A B f i) (h94688 i)))).
 Proof.
@@ -7225,18 +7329,16 @@ Proof.
   by move=> ? /` ? ; rewrite/sig_pred/proj_pred valK.
 Qed.
 
-Lemma proj_predK T (P : pred T) (t : subType P) (P' : pred T) :
-  subpred P' P -> sig_pred t (proj_pred t P') = P'.
+Lemma sig_proj_predE T (P : pred T) (t : subType P) P' :
+  sig_pred t (proj_pred t P') = fun x => P' x && P x.
 Proof.
-  move=> subP'P /` x ; rewrite/sig_pred/proj_pred ; case:insubP.
-  - by move=> _ _ ->.
-  - rewrite sym ; move=> + /ltac:(apply negbTE) ; exact/contraNN/subP'P.
+  rewrite/sig_pred/proj_pred=> /` x; case: insubP=> [? ->|/negbTE] ->.
+  1,2 : by rewrite andbC.
 Qed.
 
-Lemma proj_subset T (s s' : set T) :
-  s `<=` s' -> sig_pred s' (proj_pred s' s) = s.
+Lemma sig_proj_setE T (s s' : set T) : sig_pred s (proj_pred s s') = s' `&` s.
 Proof.
-  move=> subss'; rewrite proj_predK // => ?; rewrite 2!in_setE; exact: subss'.
+  by ext=> x;apply is_true_inj;rewrite sig_proj_predE-andP** 2!asboolE in_setE.
 Qed.
 
 Lemma sig_subpred T (P : pred T) (t : subType P) (P' : pred t) :
@@ -7264,9 +7366,8 @@ Proof.
   - move=> s0 subs0s [_ /[dup] /subs0s /in_to_set [x ->] s0x].
     case: (woR (proj_pred s s0)) ; first by exists x ; rewrite/= in_setE.
     move=> {s0x}x [[]] ; rewrite in_setE Setrel_lbP** => s0vx.
-    rewrite proj_predK ; last by move=> ? ; rewrite 2!in_setE ; exact: subs0s.
-    move=> minRvx uniqmin ; exists (\val x).
-    split ; first by split=> // ? ? ; apply minRvx ; rewrite in_setE.
+    rewrite sig_proj_setE=> minRvx uniqmin ; exists (\val x).
+    split ; first by split=> // ? ? ; apply minRvx ; rewrite in_setE/= ; auto.
     move=> y [/[dup] /subs0s] ; rewrite -(insubK s y).
     case: insubP ; last by move/negP ; rewrite in_setE.
     move=> {}y _ <- /= ? ? minRs0vy ; have -> : x = y ; last by [].
@@ -7471,12 +7572,35 @@ Qed.
 Definition is_realinterval : (Real -> Prop) -> Prop := fun h271108 : Real -> Prop => all (fun a : Real => all (fun b : Real => all (fun c : Real => (hand (@IN Real a h271108) (hand (@IN Real b h271108) (hand (real_le a c) (real_le c b)))) -> @IN Real c h271108))).
 Lemma is_realinterval_def : heq is_realinterval (fun h271108 : Real -> Prop => all (fun a : Real => all (fun b : Real => all (fun c : Real => (hand (@IN Real a h271108) (hand (@IN Real b h271108) (hand (real_le a c) (real_le c b)))) -> @IN Real c h271108)))).
 Proof. exact (REFL is_realinterval). Qed.
-Definition open_real_interval : (hprod Real Real) -> Real -> Prop := fun h271169 : hprod Real Real => @GSPEC Real (fun GEN_PVAR_630 : Real => hex (fun x : Real => @SETSPEC Real GEN_PVAR_630 (hand (real_lt (@FST Real Real h271169) x) (real_lt x (@SND Real Real h271169))) x)).
+
+Definition open_real_interval : (hprod Real Real) -> Real -> Prop :=
+  fun xy => [set` Interval (BRight xy.1) (BLeft xy.2)].
+
 Lemma open_real_interval_def : heq open_real_interval (fun h271169 : hprod Real Real => @GSPEC Real (fun GEN_PVAR_630 : Real => hex (fun x : Real => @SETSPEC Real GEN_PVAR_630 (hand (real_lt (@FST Real Real h271169) x) (real_lt x (@SND Real Real h271169))) x))).
-Proof. exact (REFL open_real_interval). Qed.
-Definition closed_real_interval : (hlist (hprod Real Real)) -> Real -> Prop := @ε ((hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop) (fun closed_real_interval' : (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop => all (fun h271288 : hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) => all (fun a : Real => all (fun b : Real => heq (closed_real_interval' h271288 (@CONS (hprod Real Real) (@hpair Real Real a b) (@NIL (hprod Real Real)))) (@GSPEC Real (fun GEN_PVAR_631 : Real => hex (fun x : Real => @SETSPEC Real GEN_PVAR_631 (hand (real_le a x) (real_le x b)) x))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num num))))) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num num)))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num num))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0))))))))))))))))))))))))))).
+Proof.
+  by funext => ? ? /3= ; rewrite/open_real_interval set_itvE /= -andP**.
+Qed.
+
+Definition hclosed_real_interval : (hlist (hprod Real Real)) -> Real -> Prop := @ε ((hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop) (fun closed_real_interval' : (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop => all (fun h271288 : hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) => all (fun a : Real => all (fun b : Real => heq (closed_real_interval' h271288 (@CONS (hprod Real Real) (@hpair Real Real a b) (@NIL (hprod Real Real)))) (@GSPEC Real (fun GEN_PVAR_631 : Real => hex (fun x : Real => @SETSPEC Real GEN_PVAR_631 (hand (real_le a x) (real_le x b)) x))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num num))))) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num num)))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num num))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0))))))))))))))))))))))))))).
+
+Definition closed_real_interval : (hlist (hprod Real Real)) -> Real -> Prop := fun l =>
+  if l is [:: (a,b)] then [set` Interval (BLeft a) (BRight b)]
+  else hclosed_real_interval l.
+
+Variant isn't_one_pair {A B} : list (A*B) -> Prop :=
+  | nil_isn't_one_pair : isn't_one_pair [::]
+  | too_long_isn't_one_pair x y l : isn't_one_pair [:: x, y & l].
+
 Lemma closed_real_interval_def : heq closed_real_interval (@ε ((hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop) (fun closed_real_interval' : (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))))) -> (hlist (hprod Real Real)) -> Real -> Prop => all (fun h271288 : hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) => all (fun a : Real => all (fun b : Real => heq (closed_real_interval' h271288 (@CONS (hprod Real Real) (@hpair Real Real a b) (@NIL (hprod Real Real)))) (@GSPEC Real (fun GEN_PVAR_631 : Real => hex (fun x : Real => @SETSPEC Real GEN_PVAR_631 (hand (real_le a x) (real_le x b)) x))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))))) (NUMERAL (BIT1 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num num))))) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num num)))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num num))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))))))))))))))))))))))).
-Proof. exact (REFL closed_real_interval). Qed.
+Proof.
+  move=> /1` l.
+  apply (partial_align_case1 isn't_one_pair (fun _ => closed_real_interval)).
+  - by move=> _ ? ? /= /1` ? /3= ; rewrite set_itvE/= -andP**.
+  - by move=> _ [] // [].
+  - move: (hprod _ _) => ? ? ? [_ _ -> //| [? ?] [-> // -> //|]] ; first left.
+    by move=> ? ? _ _ -> ; last right.
+Qed.
+
 Definition vectorize {A M N' : Type'} : (cart (cart A N') M) -> cart A (finite_prod M N') := fun x : cart (cart A N') M => @lambda A (finite_prod M N') (fun i : num => @dollar A N' (@dollar (cart A N') M x (add (NUMERAL (BIT1 h0)) (DIV (minus i (NUMERAL (BIT1 h0))) (@dimindex N' (@UNIV N'))))) (add (NUMERAL (BIT1 h0)) (MOD (minus i (NUMERAL (BIT1 h0))) (@dimindex N' (@UNIV N'))))).
 Lemma vectorize_def {A M N' : Type'} : heq (@vectorize A M N') (fun x : cart (cart A N') M => @lambda A (finite_prod M N') (fun i : num => @dollar A N' (@dollar (cart A N') M x (add (NUMERAL (BIT1 h0)) (DIV (minus i (NUMERAL (BIT1 h0))) (@dimindex N' (@UNIV N'))))) (add (NUMERAL (BIT1 h0)) (MOD (minus i (NUMERAL (BIT1 h0))) (@dimindex N' (@UNIV N')))))).
 Proof. exact (REFL (@vectorize A M N')). Qed.
@@ -7503,9 +7627,11 @@ Proof. exact (REFL (@suslin_operation A)). Qed.
 Definition suslin {h235924 : Type'} : ((h235924 -> Prop) -> Prop) -> (h235924 -> Prop) -> Prop := fun h305507 : (h235924 -> Prop) -> Prop => @GSPEC (h235924 -> Prop) (fun GEN_PVAR_683 : h235924 -> Prop => hex (fun f : (hlist num) -> h235924 -> Prop => @SETSPEC (h235924 -> Prop) GEN_PVAR_683 (all (fun l : hlist num => (not (heq l (@NIL num))) -> @IN (h235924 -> Prop) (f l) h305507)) (@suslin_operation h235924 f))).
 Lemma suslin_def {h235924 : Type'} : heq (@suslin h235924) (fun h305507 : (h235924 -> Prop) -> Prop => @GSPEC (h235924 -> Prop) (fun GEN_PVAR_683 : h235924 -> Prop => hex (fun f : (hlist num) -> h235924 -> Prop => @SETSPEC (h235924 -> Prop) GEN_PVAR_683 (all (fun l : hlist num => (not (heq l (@NIL num))) -> @IN (h235924 -> Prop) (f l) h305507)) (@suslin_operation h235924 f)))).
 Proof. exact (REFL (@suslin h235924)). Qed.
-Definition ITER {h238145 : Type'} : num -> (h238145 -> h238145) -> h238145 -> h238145 := @ε ((hprod num (hprod num (hprod num num))) -> num -> (h238145 -> h238145) -> h238145 -> h238145) (fun ITER' : (hprod num (hprod num (hprod num num))) -> num -> (h238145 -> h238145) -> h238145 -> h238145 => all (fun h337704 : hprod num (hprod num (hprod num num)) => hand (all (fun x : h238145 => all (fun f : h238145 -> h238145 => heq (ITER' h337704 (NUMERAL h0) f x) x))) (all (fun x : h238145 => all (fun f : h238145 -> h238145 => all (fun n : num => heq (ITER' h337704 (SUC n) f x) (f (ITER' h337704 n f x)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT0 (BIT1 h0)))))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 h0))))))))))).
+
+Definition ITER {h238145 : Type'} : num -> (h238145 -> h238145) -> h238145 -> h238145 := @iter _.
+
 Lemma ITER_def {h238145 : Type'} : heq (@ITER h238145) (@ε ((hprod num (hprod num (hprod num num))) -> num -> (h238145 -> h238145) -> h238145 -> h238145) (fun ITER' : (hprod num (hprod num (hprod num num))) -> num -> (h238145 -> h238145) -> h238145 -> h238145 => all (fun h337704 : hprod num (hprod num (hprod num num)) => hand (all (fun x : h238145 => all (fun f : h238145 -> h238145 => heq (ITER' h337704 (NUMERAL h0) f x) x))) (all (fun x : h238145 => all (fun f : h238145 -> h238145 => all (fun n : num => heq (ITER' h337704 (SUC n) f x) (f (ITER' h337704 n f x)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT0 (BIT1 h0)))))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT0 (BIT1 h0)))))))))))).
-Proof. exact (REFL (@ITER h238145)). Qed.
+Proof. by total_align. Qed.
 
 (*****************************************************************************)
 (* Library.Frag.frag (free Abelian group) *)
@@ -7528,28 +7654,32 @@ Proof. exact (fun A => dest_mk (@frag_gen A)). Qed.
 Definition frag_support {A : Type'} : (frag A) -> set A := fun G a => 0.-support G a.
 Lemma frag_support_def {A : Type'} : heq (@frag_support A) (fun h338887 : frag A => @GSPEC A (fun GEN_PVAR_710 : A => hex (fun a : A => @SETSPEC A GEN_PVAR_710 (not (heq (@dest_frag A h338887 a) (int_of_num (NUMERAL h0)))) a))).
 Proof. by rewrite/frag_support=> /` > /3=/=/eqP. Qed.
-
 Definition frag_0 {A : Type'} : frag A := mk_frag (fun=> 0).
 Lemma frag_0_def {A : Type'} : heq (@frag_0 A) (@mk_frag A (fun x : A => int_of_num (NUMERAL h0))).
 Proof. exact (REFL (@frag_0 A)). Qed.
-Definition frag_of {A : Type'} : A -> frag A := fun h338892 : A => @mk_frag A (fun a : A => @COND int (heq a h338892) (int_of_num (NUMERAL (BIT1 h0))) (int_of_num (NUMERAL h0))).
+Definition frag_of {A : Type'} : A -> frag A := fun a =>
+  mk_frag (fun x => if x = a then 1 else 0).
 Lemma frag_of_def {A : Type'} : heq (@frag_of A) (fun h338892 : A => @mk_frag A (fun a : A => @COND int (heq a h338892) (int_of_num (NUMERAL (BIT1 h0))) (int_of_num (NUMERAL h0)))).
 Proof. exact (REFL (@frag_of A)). Qed.
-Definition frag_neg {A : Type'} : (frag A) -> frag A := fun h338897 : frag A => @mk_frag A (fun a : A => int_neg (@dest_frag A h338897 a)).
+Definition frag_neg {A : Type'} : (frag A) -> frag A := fun g =>
+  mk_frag (fun x => - g x).
 Lemma frag_neg_def {A : Type'} : heq (@frag_neg A) (fun h338897 : frag A => @mk_frag A (fun a : A => int_neg (@dest_frag A h338897 a))).
 Proof. exact (REFL (@frag_neg A)). Qed.
-Definition frag_cmul {A : Type'} : int -> (frag A) -> frag A := fun h338902 : int => fun h338903 : frag A => @mk_frag A (fun a : A => int_mul h338902 (@dest_frag A h338903 a)).
+Definition frag_cmul {A : Type'} : int -> (frag A) -> frag A := fun n g =>
+  mk_frag (fun x => n * g x).
 Lemma frag_cmul_def {A : Type'} : heq (@frag_cmul A) (fun h338902 : int => fun h338903 : frag A => @mk_frag A (fun a : A => int_mul h338902 (@dest_frag A h338903 a))).
 Proof. exact (REFL (@frag_cmul A)). Qed.
-Definition frag_add {A : Type'} : (frag A) -> (frag A) -> frag A := fun h338914 : frag A => fun h338915 : frag A => @mk_frag A (fun a : A => int_add (@dest_frag A h338914 a) (@dest_frag A h338915 a)).
+Definition frag_add {A : Type'} : (frag A) -> (frag A) -> frag A := fun g g' =>
+  mk_frag (fun x => g x + g' x).
 Lemma frag_add_def {A : Type'} : heq (@frag_add A) (fun h338914 : frag A => fun h338915 : frag A => @mk_frag A (fun a : A => int_add (@dest_frag A h338914 a) (@dest_frag A h338915 a))).
 Proof. exact (REFL (@frag_add A)). Qed.
-Definition frag_sub {A : Type'} : (frag A) -> (frag A) -> frag A := fun h338926 : frag A => fun h338927 : frag A => @mk_frag A (fun a : A => int_sub (@dest_frag A h338926 a) (@dest_frag A h338927 a)).
+Definition frag_sub {A : Type'} : (frag A) -> (frag A) -> frag A := fun g g' =>
+  mk_frag (fun x=> g x - g' x).
 Lemma frag_sub_def {A : Type'} : heq (@frag_sub A) (fun h338926 : frag A => fun h338927 : frag A => @mk_frag A (fun a : A => int_sub (@dest_frag A h338926 a) (@dest_frag A h338927 a))).
 Proof. exact (REFL (@frag_sub A)). Qed.
 Definition frag_extend {A B : Type'} : (A -> frag B) -> (frag A) -> frag B := fun h339532 : A -> frag B => fun h339533 : frag A => @iterate A (frag B) (@frag_add B) (@frag_support A h339533) (fun a : A => @frag_cmul B (@dest_frag A h339533 a) (h339532 a)).
 Lemma frag_extend_def {A B : Type'} : heq (@frag_extend A B) (fun h339532 : A -> frag B => fun h339533 : frag A => @iterate A (frag B) (@frag_add B) (@frag_support A h339533) (fun a : A => @frag_cmul B (@dest_frag A h339533 a) (h339532 a))).
-Proof. exact (REFL (@frag_extend A B)). Qed.
+Proof. exact (REFL (@frag_extend A B)). Qed. 
 Definition index : num -> num -> num := fun h346720 : num => fun h346721 : num => @COND num (hor (le h346720 (NUMERAL (BIT1 h0))) (heq h346721 (NUMERAL h0))) (NUMERAL h0) (@CARD num (@GSPEC num (fun GEN_PVAR_729 : num => hex (fun j : num => @SETSPEC num GEN_PVAR_729 (hand (le (NUMERAL (BIT1 h0)) j) (num_divides (EXP h346720 j) h346721)) j)))).
 Lemma index_def : heq index (fun h346720 : num => fun h346721 : num => @COND num (hor (le h346720 (NUMERAL (BIT1 h0))) (heq h346721 (NUMERAL h0))) (NUMERAL h0) (@CARD num (@GSPEC num (fun GEN_PVAR_729 : num => hex (fun j : num => @SETSPEC num GEN_PVAR_729 (hand (le (NUMERAL (BIT1 h0)) j) (num_divides (EXP h346720 j) h346721)) j))))).
 Proof. exact (REFL index). Qed.
@@ -7631,8 +7761,7 @@ Lemma group_div_def {h256135 : Type'} : heq (@group_div h256135) (fun h354375 : 
 Proof. exact (REFL (@group_div h256135)). Qed.
 
 Definition group_pow {h257327 : Type'} : (Group h257327) -> h257327 -> num -> h257327 :=
-  fix group_pow G x n := if n is k.+1
-    then group_mul G x (group_pow G x k) else group_id G.
+  fun G a n => iter n (group_mul G a) (group_id G).
 
 Lemma group_pow_def {h257327 : Type'} : heq (@group_pow h257327) (@ε ((hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))) -> (Group h257327) -> h257327 -> num -> h257327) (fun group_pow' : (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))))) -> (Group h257327) -> h257327 -> num -> h257327 => all (fun h355010 : hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))) => hand (all (fun x : h257327 => all (fun G : Group h257327 => heq (group_pow' h355010 G x (NUMERAL h0)) (@group_id h257327 G)))) (all (fun G : Group h257327 => all (fun x : h257327 => all (fun n : num => heq (group_pow' h355010 G x (SUC n)) (@group_mul h257327 G x (group_pow' h355010 G x n)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num (hprod num num)))))) (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num (hprod num num))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num (hprod num num)))) (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num (hprod num num))) (NUMERAL (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num (hprod num (hprod num num)) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 h0)))))))) (@hpair num (hprod num num) (NUMERAL (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 h0)))))))) (@hpair num num (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 h0)))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 h0))))))))))))))))).
 Proof. by total_align. Qed.
@@ -7869,17 +7998,17 @@ Proof.
   by rewrite/istopology/0= => /` *; (do! split) => *; full_destruct; and_arrow.
 Qed.
 
-Record Topology_record (A : Type') := {
+Record Topology_record (A : Type) := {
   open_in : set_system A ;
   open_set0 : open_in set0 ;
-  open_setI : forall s s', open_in s -> open_in s' -> open_in (setI s s') ;
+  open_setI : setI_closed open_in ;
   open_UNIONS : forall S, S `<=` open_in ->
     open_in (\bigcup_(s in S) s) }.
 
 Program Definition discrete_topology (A : Type') (s : set A) : Topology_record A :=
   {| open_in := [set s' | s' `<=` s] |}.
 Next Obligation. by rewrite/subset/=. Qed.
-Next Obligation. by move=> * ; apply subIset ; left. Qed.
+Next Obligation. by move=> * ? * ; apply subIset ; left. Qed.
 Final Obligation. move=> ? ; exact: bigcup_sub. Qed.
 
 Definition Topology (A : Type') := is_Type' (discrete_topology [set:A]).
@@ -7888,39 +8017,201 @@ Definition topology (A : Type') := finv (A := Topology A) (@open_in A).
 
 Lemma axiom_47 : forall {A : Type'} (a : Topology A), heq (@topology A (@open_in A a)) a.
 Proof. by _mk_dest_record. Qed.
+
 Lemma axiom_48 : forall {A : Type'} (r : (A -> Prop) -> Prop), heq ((fun t : (A -> Prop) -> Prop => @istopology A t) r) (heq (@open_in A (@topology A r)) r).
 Proof.
   move=> A ; _dest_mk_record by rewrite/3= with (@open_in A).
   record_exists {| open_in := r |}.
 Qed.
 
-Definition topspace {h352099 : Type'} : (Topology h352099) -> h352099 -> Prop := fun t => \bigcup_(x in open_in t) x.
+Definition topspace {A : Type'} (T : Topology A) : set A :=
+  \bigcup_(s in open_in T) s.
 
 Lemma topspace_def {h352099 : Type'} : heq (@topspace h352099) (fun h614469 : Topology h352099 => @UNIONS h352099 (@GSPEC (h352099 -> Prop) (fun GEN_PVAR_1231 : h352099 -> Prop => hex (fun s : h352099 -> Prop => @SETSPEC (h352099 -> Prop) GEN_PVAR_1231 (@open_in h352099 h614469 s) s)))).
 Proof. by move=> /1` ? /3=. Qed.
 
-Definition closed_in {h352402 : Type'} : (Topology h352402) -> (h352402 -> Prop) -> Prop := fun h614504 : Topology h352402 => fun h614505 : h352402 -> Prop => hand (@SUBSET h352402 h614505 (@topspace h352402 h614504)) (@open_in h352402 h614504 (@DIFF h352402 (@topspace h352402 h614504) h614505)).
+Lemma topspace_open {A : Type'} (T : Topology A) : open_in T (topspace T).
+Proof. exact: open_UNIONS. Qed.
+
+Definition toptype {A : Type'} (T : Topology_record A) : Type := pointed A.
+
+Section ptop_toptype.
+
+Context A (T0 : Topology A).
+Local Notation T := (toptype T0).
+
+Definition large_open_in : set_system T :=
+  [set U | open_in T0 (U `&` topspace T0)].
+
+Local Notation lop := large_open_in.
+
+Lemma lopT : lop setT.
+Proof. rewrite/lop/= setTI ; exact: topspace_open. Qed.
+
+Lemma lopI : setI_closed lop.
+Proof. move=>* ; rewrite/lop/= setIIl ; exact: open_setI. Qed.
+
+Lemma open_bigU I (f : I -> set A) : (forall i, open_in T0 (f i)) ->
+  open_in T0 (\bigcup_i f i).
+Proof.
+  by move=> ?; rewrite -(bigcup_image _ f id); apply open_UNIONS=> _ [? _ <-].
+Qed.
+
+Lemma lop_bigU I (f : I -> set T): (forall i,lop (f i)) -> lop (\bigcup_i f i).
+Proof. rewrite/lop/= setI_bigcupl ; exact: open_bigU. Qed.
+
+HB.instance Definition _ := Equality.on T.
+HB.instance Definition _ := Choice.on T.
+HB.instance Definition _ := Pointed.on T.
+HB.instance Definition _ := isOpenTopological.Build T lopT lopI lop_bigU.
+
+End ptop_toptype.
+
+Arguments large_open_in {_} _.
+
+Program Definition extract_Topology (T : ptopologicalType) : Topology_record T%' :=
+{| open_set0 := open0 ; open_setI := openI |}.
+Final Obligation. move=>* ; exact: bigcup_open. Qed.
+
+Coercion extract_Topology : ptopologicalType >-> Topology_record.
+
+Lemma topspace_compat (T : ptopologicalType) : topspace T = setT.
+Proof.
+  ext=> // ? _ ; exists setT ; [exact: openT | by []].
+Qed.
+
+Lemma open_in_compat (T : ptopologicalType) : open_in T = open.
+Proof. reflexivity. Qed.
+
+Lemma large_open_in_compat (T : ptopologicalType) :
+  large_open_in T = @open T.
+Proof.
+  by ext=>> ; rewrite/large_open_in/=topspace_compat setIT.
+Qed.
+
+Definition closed_in {A : Type'} : (Topology A) -> set_system A :=
+  fun T s => s `<=` topspace T /\ @closed (toptype T) s.
+
 Lemma closed_in_def {h352402 : Type'} : heq (@closed_in h352402) (fun h614504 : Topology h352402 => fun h614505 : h352402 -> Prop => hand (@SUBSET h352402 h614505 (@topspace h352402 h614504)) (@open_in h352402 h614504 (@DIFF h352402 (@topspace h352402 h614504) h614505))).
-Proof. exact (REFL (@closed_in h352402)). Qed.
+Proof.
+  by funext=>>; congr and; rewrite -openC /open/=/large_open_in/= setIC -setDE.
+Qed.
+
+Local Notation "'tt_compat' f" :=
+  (forall (T : ptopologicalType), f (toptype T) = f T)
+  (at level 0, only parsing).
+
+Lemma open_toptype_compat : tt_compat @open.
+Proof.
+  by move=> T /f` > ; rewrite {1}/open/= topspace_compat setIT.
+Qed.
+
+Lemma closed_toptype_compat : tt_compat @closed.
+Proof.
+  by move=> T /f` > ; rewrite -2!openC open_toptype_compat.
+Qed.
+
+Lemma closed_compat (T : ptopologicalType) : closed_in T = closed.
+Proof.
+  ext=> [s [_]|s cls] ; first by rewrite closed_toptype_compat.
+  by split ; [rewrite topspace_compat | rewrite closed_toptype_compat].
+Qed.
+
+Lemma open_in_inj {A} : injective (@open_in A).
+Proof. by instance_uniqueness. Qed.
 
 Lemma discrete_topology_def {A : Type'} : @heq (_ -> Topology _) (@discrete_topology A) (fun h615083 : A -> Prop => @topology A (@GSPEC (A -> Prop) (fun GEN_PVAR_1235 : A -> Prop => hex (fun s : A -> Prop => @SETSPEC (A -> Prop) GEN_PVAR_1235 (@SUBSET A s h615083) s)))).
 Proof. move=> /1` ? /3= ; constr_align (@axiom_47 A). Qed.
 
-Definition discrete_space {A : Type'} : (Topology A) -> Prop := fun h615088 : Topology A => @heq (Topology A) (@discrete_topology A (@topspace A h615088)) h615088.
+(*TODO : if/when added to mathcomp, remove it from here.
+  https://github.com/math-comp/analysis/pull/1975
+*)
+
+HB.saturate discrete_topology.discrete_topology.
+
+Lemma discrete_topology_compat (T : pointedType) :
+  discrete_topology [set: T%'] =
+    extract_Topology (discrete_topology.discrete_topology T).
+Proof.
+  by apply open_in_inj => /` // ? _ ; move=> * ; move=> _ ->.
+Qed.
+
+Definition discrete_space {A : Type'} : (Topology A) -> Prop :=
+  fun T => forall s, s `<=` topspace T -> open_in T s.
+
 Lemma discrete_space_def {A : Type'} : heq (@discrete_space A) (fun h615088 : Topology A => @heq (Topology A) (@discrete_topology A (@topspace A h615088)) h615088).
-Proof. exact (REFL (@discrete_space A)). Qed.
-Definition subtopology {h353738 : Type'} : (Topology h353738) -> (h353738 -> Prop) -> Topology h353738 := fun h615434 : Topology h353738 => fun h615435 : h353738 -> Prop => @topology h353738 (@GSPEC (h353738 -> Prop) (fun GEN_PVAR_1237 : h353738 -> Prop => hex (fun s : h353738 -> Prop => @SETSPEC (h353738 -> Prop) GEN_PVAR_1237 (@open_in h353738 h615434 s) (@INTER h353738 s h615435)))).
+Proof.
+  rewrite/discrete_space => /` [T ? | T + ? ?] ; last by move=> <-.
+  by apply open_in_inj => /` //= U ? ? ? ; exists U.
+Qed.
+
+Program Definition subtopology {h353738 : Type'} : (Topology h353738) -> (h353738 -> Prop) -> Topology h353738 := fun T s =>
+  {| open_in := [set U `&` s | U in open_in T] |}.
+Next Obligation.
+  by move=>> ; exists set0 ; first exact: open_set0 ; rewrite set0I.
+Qed.
+Next Obligation.
+  move=>> [? ? <-] [? ? <-] ; rewrite -setIIl ; eexists ; last by [].
+  exact: open_setI.
+Qed.
+Final Obligation.
+  move=> A T s S subSI.
+  exists (\bigcup_(s' in [set U | S (U `&` s) /\ open_in T U]) s').
+  - apply open_UNIONS =>> [_] ; exact.
+  - ext=> [x [[U [? _] ?] ?] | x [_ /[dup] /subSI [U opU <-] ? [? ?]]].
+    + by exists (U `&` s).
+    + by split ; first exists U.
+Qed.
+
+(* TODO: move and reuse. *)
+Lemma rw_ax {A : Type'} {P : A -> Prop} {f : A -> A} :
+  (forall r, heq (P r) (heq (f r) r)) -> forall r, P r -> f r = r.
+Proof. by move=> /[swap] ? ->. Qed.
+
 Lemma subtopology_def {h353738 : Type'} : heq (@subtopology h353738) (fun h615434 : Topology h353738 => fun h615435 : h353738 -> Prop => @topology h353738 (@GSPEC (h353738 -> Prop) (fun GEN_PVAR_1237 : h353738 -> Prop => hex (fun s : h353738 -> Prop => @SETSPEC (h353738 -> Prop) GEN_PVAR_1237 (@open_in h353738 h615434 s) (@INTER h353738 s h615435))))).
-Proof. exact (REFL (@subtopology h353738)). Qed.
+Proof.
+  ext=> T s /3= ; apply open_in_inj ; rewrite (rw_ax axiom_48) ; first by [].
+  set (T' := subtopology T s).
+  split ; [exact (open_set0 T') | split ; [exact (@open_setI _ T')|]].
+  exact (@open_UNIONS _ T').
+Qed.
+
 Definition hereditarily {A : Type'} : ((Topology A) -> Prop) -> (Topology A) -> Prop := fun h616434 : (Topology A) -> Prop => fun h616435 : Topology A => all (fun s : A -> Prop => (@SUBSET A s (@topspace A h616435)) -> h616434 (@subtopology A h616435 s)).
 Lemma hereditarily_def {A : Type'} : heq (@hereditarily A) (fun h616434 : (Topology A) -> Prop => fun h616435 : Topology A => all (fun s : A -> Prop => (@SUBSET A s (@topspace A h616435)) -> h616434 (@subtopology A h616435 s))).
 Proof. exact (REFL (@hereditarily A)). Qed.
+
 Definition derived_set_of {A : Type'} : (Topology A) -> (A -> Prop) -> A -> Prop := fun h616456 : Topology A => fun h616457 : A -> Prop => @GSPEC A (fun GEN_PVAR_1246 : A => hex (fun x : A => @SETSPEC A GEN_PVAR_1246 (hand (@IN A x (@topspace A h616456)) (all (fun t : A -> Prop => (hand (@IN A x t) (@open_in A h616456 t)) -> hex (fun y : A => hand (not (heq y x)) (hand (@IN A y h616457) (@IN A y t)))))) x)).
 Lemma derived_set_of_def {A : Type'} : heq (@derived_set_of A) (fun h616456 : Topology A => fun h616457 : A -> Prop => @GSPEC A (fun GEN_PVAR_1246 : A => hex (fun x : A => @SETSPEC A GEN_PVAR_1246 (hand (@IN A x (@topspace A h616456)) (all (fun t : A -> Prop => (hand (@IN A x t) (@open_in A h616456 t)) -> hex (fun y : A => hand (not (heq y x)) (hand (@IN A y h616457) (@IN A y t)))))) x))).
 Proof. exact (REFL (@derived_set_of A)). Qed.
-Definition closure_of {A : Type'} : (Topology A) -> (A -> Prop) -> A -> Prop := fun h616895 : Topology A => fun h616896 : A -> Prop => @GSPEC A (fun GEN_PVAR_1249 : A => hex (fun x : A => @SETSPEC A GEN_PVAR_1249 (hand (@IN A x (@topspace A h616895)) (all (fun t : A -> Prop => (hand (@IN A x t) (@open_in A h616895 t)) -> hex (fun y : A => hand (@IN A y h616896) (@IN A y t))))) x)).
+
+Definition closure_of {A : Type'} : (Topology A) -> (A -> Prop) -> A -> Prop := fun T s =>
+  @closure (toptype T) s `&` topspace T.
+
+Lemma large_open_in_open {A} (T : Topology A) :
+  open_in T `<=` large_open_in T.
+Proof.
+  move=> * ; apply open_setI ; [by [] | exact: topspace_open].
+Qed.
+
 Lemma closure_of_def {A : Type'} : heq (@closure_of A) (fun h616895 : Topology A => fun h616896 : A -> Prop => @GSPEC A (fun GEN_PVAR_1249 : A => hex (fun x : A => @SETSPEC A GEN_PVAR_1249 (hand (@IN A x (@topspace A h616895)) (all (fun t : A -> Prop => (hand (@IN A x t) (@open_in A h616895 t)) -> hex (fun y : A => hand (@IN A y h616896) (@IN A y t))))) x))).
-Proof. exact (REFL (@closure_of A)). Qed.
+Proof.
+  funext=> T s x /3= ; ext=> [[clsx ?] | [? clsx]] ; split=> // U.
+  - case=> ? ? ; case:(clsx U) ; last exact: ex_intro.
+    by exists U ; split ; first apply large_open_in_open.
+  - case=> U0 [? ? subU0U] ; case: (clsx (U0 `&` topspace T)) ; first by [].
+    by move=> y [? [/subU0U ? _]] ; exists y.
+Qed.
+
+Lemma closure_toptype_compat : tt_compat @closure.
+Proof.
+  move=> T /f` > ; rewrite/closure/nbhs/=/nbhs_of_open large_open_in_compat.
+  rewrite/isFiltered.nbhs/=. 
+Qed.
+Lemma closure_of_compat (T : ptopologicalType) : closure_of T = closure.
+Proof.
+  move=> /1` ? ; rewrite/closure_of topspace_compat setIT.
+Qed.
+
 Definition interior_of {h358624 : Type'} : (Topology h358624) -> (h358624 -> Prop) -> h358624 -> Prop := fun h617435 : Topology h358624 => fun h617436 : h358624 -> Prop => @GSPEC h358624 (fun GEN_PVAR_1259 : h358624 => hex (fun x : h358624 => @SETSPEC h358624 GEN_PVAR_1259 (hex (fun t : h358624 -> Prop => hand (@open_in h358624 h617435 t) (hand (@IN h358624 x t) (@SUBSET h358624 t h617436)))) x)).
 Lemma interior_of_def {h358624 : Type'} : heq (@interior_of h358624) (fun h617435 : Topology h358624 => fun h617436 : h358624 -> Prop => @GSPEC h358624 (fun GEN_PVAR_1259 : h358624 => hex (fun x : h358624 => @SETSPEC h358624 GEN_PVAR_1259 (hex (fun t : h358624 -> Prop => hand (@open_in h358624 h617435 t) (hand (@IN h358624 x t) (@SUBSET h358624 t h617436)))) x))).
 Proof. exact (REFL (@interior_of h358624)). Qed.
@@ -9600,7 +9891,7 @@ Local Ltac apply_tac_in tac T :=
   in exact cleaned_res.
 
 Local Ltac simptac H :=
-  unfold sums, vsum, distance, vector_norm, dot, vec, percent, vector_neg, vector_sub, vector_add, frac, floor, rational, chain, woset, toset, poset, qoset, mktybit1, h100425, mktybit0, h100406, lambda, dollar, polynomial_function, support, dotdot, has_sup, has_inf, inf, sup, COUNTABLE, gt_c, ge_c, eq_c, lt_c, le_c, CROSS, HAS_SIZE, FINREC, REST, CHOICE, BIJ, SURJ, INJ, IMAGE, INFINITE, FINITE, SING, DISJOINT, PSUBSET, SUBSET, DIFF, INTER, UNIONS, UNION, UNIV, EMPTY, prime, num_lcm, num_gcd, num_coprime, num_mod, num_divides, num_of_int, int_lcm, int_gcd, int_coprime, int_mod, int_divides, real_mod, eq2, rem, div, int_pow, int_min, int_max, int_sgn, int_abs, int_mul, int_sub, int_add, int_neg, int_of_num, int_gt, int_ge, int_lt, int_le, real_of_int, int_of_real, integer, DECIMAL, sqrt, real_sgn, real_min, real_max, real_div, real_pow, real_abs, real_gt, real_ge, real_lt, real_sub, real_inv, real_le, real_mul, real_add, real_neg, real_of_num, ASCII, h22943, list_of_seq, PAIRWISE, ALLPAIRS, FILTER, ALL2, MEM, ITLIST, EX, ALL, ALL0, NULL, REPLICATE, MAP, LENGTH, REVERSE, APPEND, CONS, NIL, SOME, NONE, INR, INL, CONSTR, BOTTOM, ZRECSPACE, MEASURE, WF, MOD, DIV, FACT, minus, ODD, EVEN, MIN, MAX, gt, ge, lt, le, EXP, mul, add, PRE, BIT1, BIT0, NUMERAL, SUC, h0, NUM_REP, ONTO, ONE_ONE, UNCURRY, CURRY, SND, FST, hpair, hGUARDED_PATTERN, hUNGUARDED_PATTERN, GEQ, GABS, LET_END, LET, hashek, one, one_REP, one_ABS, I, o, COND, hFALSITY_, cart, num, ind, hunit, htrue, hand, hex, hor, hfalse, not, hex1, heq, all, imp, arr in H ;
+  unfold sums, vsum, distance, vector_norm, dot, vec, percent, vector_neg, vector_sub, vector_add, frag_support, ITER, closed_real_interval, open_real_interval, frac, floor, rational, chain, woset, toset, poset, qoset, mktybit1, h100425, mktybit0, h100406, lambda, dollar, polynomial_function, support, dotdot, has_sup, has_inf, inf, sup, COUNTABLE, gt_c, ge_c, eq_c, lt_c, le_c, CROSS, HAS_SIZE, FINREC, REST, CHOICE, BIJ, SURJ, INJ, IMAGE, INFINITE, FINITE, SING, DISJOINT, PSUBSET, SUBSET, DIFF, INTER, UNIONS, UNION, UNIV, EMPTY, prime, num_lcm, num_gcd, num_coprime, num_mod, num_divides, num_of_int, int_lcm, int_gcd, int_coprime, int_mod, int_divides, real_mod, eq2, rem, div, int_pow, int_min, int_max, int_sgn, int_abs, int_mul, int_sub, int_add, int_neg, int_of_num, int_gt, int_ge, int_lt, int_le, real_of_int, int_of_real, integer, DECIMAL, sqrt, real_sgn, real_min, real_max, real_div, real_pow, real_abs, real_gt, real_ge, real_lt, real_sub, real_inv, real_le, real_mul, real_add, real_neg, real_of_num, ASCII, h22943, list_of_seq, PAIRWISE, ALLPAIRS, FILTER, ALL2, MEM, ITLIST, EX, ALL, ALL0, NULL, REPLICATE, MAP, LENGTH, REVERSE, APPEND, CONS, NIL, SOME, NONE, INR, INL, CONSTR, BOTTOM, ZRECSPACE, MEASURE, WF, MOD, DIV, FACT, minus, ODD, EVEN, MIN, MAX, gt, ge, lt, le, EXP, mul, add, PRE, BIT1, BIT0, NUMERAL, SUC, h0, NUM_REP, ONTO, ONE_ONE, UNCURRY, CURRY, SND, FST, hpair, hGUARDED_PATTERN, hUNGUARDED_PATTERN, GEQ, GABS, LET_END, LET, hashek, one, one_REP, one_ABS, I, o, COND, hFALSITY_, cart, num, ind, hunit, htrue, hand, hex, hor, hfalse, not, hex1, heq, all, imp, arr in H ;
   rewrite/3= in H ; simptype ; exact H.
 
 Local Notation "'simplify' T" := ltac:(apply_tac_in simptac T) (at level 0).
