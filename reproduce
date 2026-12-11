@@ -9,7 +9,7 @@ set -e # to exit as soon as there is an error
 hollight_version=3.1.0
 hollight_commit=Release-3.1.0
 hol2dk_commit=7f0da96 # > 2.1.0
-lambdapi_commit=with_records # > 3.0.0
+lambdapi_commit=f20f127 # > 3.0.0
 camlp5_version=8.03.06
 ocaml_version=5.3.0
 rocq_core_version=9.3.0
@@ -131,7 +131,7 @@ install_hollight_deps() {
 }
 
 install_lambdapi() {
-    checkout_commit https://github.com/agontard/lambdapi.git $lambdapi_commit
+    checkout_commit https://github.com/Deducteam/lambdapi.git $lambdapi_commit
     cd lambdapi
     opam install -y .
     cd ..
