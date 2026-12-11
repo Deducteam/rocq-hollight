@@ -18,8 +18,7 @@ From mathcomp Require Import set_interval wochoice.
 HB.instance Definition _ (G : Algebra.ChoiceBaseAddUMagma.type) :=
   isPointed.Build G 0%R.
 
-From mathcomp Require Import topology normedtype reals Rstruct_topology derive.
-From mathcomp Require Import realfun.
+From mathcomp Require Import topology normedtype reals derive realfun.
 Import preorder.Order Order.TTheory GRing GRing.Theory Num.Theory Logic.
 From HOLLight Require Import HOL_Light theorems.
 Set Implicit Arguments.
