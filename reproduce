@@ -8,11 +8,11 @@ set -e # to exit as soon as there is an error
 
 hollight_version=3.1.0
 hollight_commit=Release-3.1.0
-hol2dk_commit=11e45c0 # > 2.1.0
-lambdapi_commit=dfd44e0a # > 3.0.0
+hol2dk_commit=7f0da96 # > 2.1.0
+lambdapi_commit=f20f127 # > 3.0.0
 camlp5_version=8.03.06
 ocaml_version=5.3.0
-rocq_core_version=9.2.0
+rocq_core_version=9.3.0
 rocq_stdlib_version=9.2.0
 
 make="make -j`nproc`"
@@ -57,8 +57,8 @@ case $library in
         error "unknown library name: $library";;
 esac
 
-root_path=HOLLight.$library
-mapping=$library/mappings.lp
+root_path=HOLLight
+mapping=HOL_Light.lp
 renaming=renaming.lp
 base=`basename $hollight_file .ml`
 
@@ -69,23 +69,7 @@ case $library in
         dump_simp_option=;;
 esac
 
-case $library in
-    Real_With_N)
-        requiring="Stdlib.NArith.BinNat mathcomp.classical.classical_sets";;
-    Real_With_nat)
-        requiring="mathcomp.boot.ssrnat mathcomp.boot.div mathcomp.boot.seq";;
-    *)
-        requiring="Stdlib.Reals.Reals mathcomp.boot.ssrnat mathcomp.boot.div mathcomp.boot.seq mathcomp.algebra.ssralg mathcomp.algebra.ssrint mathcomp.algebra.intdiv mathcomp.classical.classical_sets mathcomp.classical.cardinality mathcomp.analysis_stdlib.Rstruct_topology";;
-esac
-
-case $library in
-    Real_With_N)
-        vfiles="$library/type.v $library/mappings.v"
-        mkfile="$library/mappings.mk";;
-    *)
-        vfiles=$library/mappings.v
-        mkfile=;;
-esac
+vfiles=HOL_Light.v
 
 # we prefix all files by ../../ because commands are run in tmp/output/
 mapping=../../$mapping
@@ -143,15 +127,12 @@ install_hollight_deps() {
     start install HOL-Light dependencies
     opam pin -y camlp5 $camlp5_version
     opam install -y --deps-only hol_light.$hollight_version
-    # https://github.com/ocaml/opam/issues/7250
-    # https://github.com/chetmurthy/ledit/issues/9
     opam uninstall ledit
 }
 
 install_lambdapi() {
     checkout_commit https://github.com/Deducteam/lambdapi.git $lambdapi_commit
     cd lambdapi
-    git checkout -b reproduce
     opam install -y .
     cd ..
 }
@@ -160,7 +141,6 @@ install_deps() {
     start install dependencies
     opam repo add rocq-released https://rocq-prover.org/opam/released
     opam pin -y rocq-stdlib $rocq_stdlib_version
-    opam install -y --deps-only ..
 }
 
 install_hol2dk() {
@@ -207,8 +187,19 @@ config_output_dir() {
     cd output
     if test -f Makefile; then $make clean-all; fi
     hol2dk config $hollight_file $root_path $requiring $vfiles $mkfile --mapping $mapping --renaming $renaming
+    sed -e 's/-o stt_coq/-o stt_rocq/' \
+    -e 's/theory: .*/theory: $(BASE)_theory.lp\n	@echo lambdapi export -o stt_rocq $<\n	@lambdapi export -o stt_rocq --encoding ..\/..\/encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations $< > $(BASE)_theory.v/' \
+    -e '/EXPORT_OPTIONS :=/d' \
+    -e 's/.PHONY: theory/EXPORT_OPTIONS := --encoding ..\/..\/encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations --parametrized\n\n.PHONY: theory/' \
+    -e 's/@if test \(.*\) $<; fi/@if test \1 -e "\/^Require Import $(ROOT_PATH)\\.$(BASE)_terms\\.$$\/d" -e "\/^Require Import $(ROOT_PATH)\\.$(BASE)_terms\\.$$\/d" $<; fi/' \
+    -e 's/"\/^Require Import $(ROOT_PATH)\\.theory_hol\\.$$\/d"/"s\/theory_hol\/$(BASE)_theory\/"/' \
+    -e 's/\($(ROCQFILES:%=%o)\)/\1 $(BASE)_theory.vo/' \
+    -e 's/types.vo/types.vo\/\/" -e "s\/ $(BASE)_terms.vo/' \
+    -i ./Makefile
     cd ..
 }
+
+
 
 translate_proofs() {
     start translate HOL-Light proofs to lambdapi and rocq
@@ -217,7 +208,9 @@ translate_proofs() {
     $make lp
     $make v
     $make merge-spec-files
+    sed 's/(T : HOLTheory) :/: forall T : HOLTheory,/' -i ${base}_spec.v
     $make rm-empty-deps
+    rm ${base}_terms.v ${base}_axioms.v ${base}_types.v ${base}_opam.v theory_hol.v
     cd ..
 }
 
@@ -228,26 +221,31 @@ check_proofs() {
     cd ..
 }
 
-remove_empty_modules() {
-    sed -e "s/${base}_//g" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.theory_hol\.$/d" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.types\.$/d" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.axioms\.$/d" \
-        $1
+change_deps() {
+    sed -e "/\(${base}_\|theory_hol\)/d" -e "s/^\(Require \(Im\|Ex\)port $root_path\.HOL_Light\.\)/\1\nRequire Import $root_path.${base}_theory./" $1
 }
 
 create_and_check_opam_library() {
     start create opam library
     cd output
+    $make clean-theory
+    $make clean-opam
+    $make theory
     $make opam
     cd ..
     mkdir -p opam
     cd opam
     if test -f Makefile; then $make clean; fi
-    cp ../../opam $vfiles $mkfile .
-    sed -e "s/HOLLight/HOLLight.$library/" ../../Makefile > Makefile
-    remove_empty_modules ../output/${base}_terms.v > terms.v
-    remove_empty_modules ../output/${base}_opam.v > theorems.v
+    cp $vfiles $mkfile ../../Makefile .
+    change_deps ../output/${base}_opam.v > theorems.v
+    sed "s/${base}_theory/theory/" -i theorems.v
+    sed -e '/\(Axiom thm_\|Proof.\).*/d' \
+        -e 's/\(Require Import .*\)/\1\nRecord HOLTheory := {/' \
+        -e 's/\(Axiom\|Lemma\) \(.*\)\./  \2;/' \
+        -e 's/Definition \(.*\) := .*/  \1;/' \
+        -i ../output/${base}_theory.v
+    echo }. >> ../output/${base}_theory.v
+    sed -e "/\(${base}_\|theory_hol\)/d" ../output/${base}_theory.v > theory.v
     $make
     cd ..
 }
@@ -255,11 +253,11 @@ create_and_check_opam_library() {
 compare_opam_file() {
     line
     echo compare $1 ...
-    diff ../$library/$1 opam/$1
+    diff ../$1 opam/$1
 }
 
 compare_opam_files() {
-    for f in terms.v theorems.v
+    for f in theory.v theorems.v
     do
         compare_opam_file $f
     done
