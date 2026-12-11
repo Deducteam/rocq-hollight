@@ -9772,35 +9772,34 @@ Proof. rw/lop/= setI_bigcupl ; exact: open_bigU. Qed.
 HB.instance Definition _ := Equality.on T.
 HB.instance Definition _ := Choice.on T.
 HB.instance Definition _ := Pointed.on T.
-HB.instance Definition _ := isOpenTopological.Build default_fdisp T lopT lopI lop_bigU.
+HB.instance Definition _ := isOpenTopological.Build T lopT lopI lop_bigU.
 
 End ptop_toptype.
 
 Arguments large_open_in {_} _.
 
-Program Definition extract_Topology d (T : ptopologicalType d) :
-  Topology_record T%' :=
-{| open_set0 := @open0 _ _ ; open_setI := @openI _ _ |}.
+Program Definition extract_Topology (T : ptopologicalType) : Topology_record T%' :=
+{| open_set0 := open0 ; open_setI := openI |}.
 Final Obligation. move=>* ; exact: bigcup_open. Qed.
 
 Coercion extract_Topology : ptopologicalType >-> Topology_record.
 
-Lemma topspace_compat d (T : ptopologicalType d) : topspace T = setT.
+Lemma topspace_compat (T : ptopologicalType) : topspace T = setT.
 Proof.
   ext=> // ? _ ; exists setT ; [exact: openT | by []].
 Qed.
 
-Lemma open_in_compat d (T : ptopologicalType d) : open_in T = open.
+Lemma open_in_compat (T : ptopologicalType) : open_in T = open.
 Proof. reflexivity. Qed.
 
-Lemma large_open_in_compat d (T : ptopologicalType d) :
-  large_open_in T = @open d T.
+Lemma large_open_in_compat (T : ptopologicalType) :
+  large_open_in T = @open T.
 Proof.
   by ext=>> ; rw/large_open_in/=topspace_compat setIT.
 Qed.
 
 Definition closed_in {A : Type'} : (Topology A) -> set_system A :=
-  fun T s => s `<=` topspace T /\ @closed _ (toptype T) s.
+  fun T s => s `<=` topspace T /\ @closed (toptype T) s.
 
 Lemma closed_in_def {h352402 : Type'} : heq (@closed_in h352402) (fun h614504 : Topology h352402 => fun h614505 : h352402 -> Prop => hand (@SUBSET h352402 h614505 (@topspace h352402 h614504)) (@open_in h352402 h614504 (@DIFF h352402 (@topspace h352402 h614504) h614505))).
 Proof.
@@ -9808,20 +9807,20 @@ Proof.
 Qed.
 
 Local Notation "'tt_compat' f" :=
-  (forall d (T : ptopologicalType d), f default_fdisp (toptype T) = f d T)
+  (forall (T : ptopologicalType), f (toptype T) = f T)
   (at level 1, only parsing).
 
 Lemma open_toptype_compat : tt_compat (@open).
 Proof.
-  by move=> d T /f` > ; rw {1}/open/= topspace_compat setIT.
+  by move=> T /f` > ; rw {1}/open/= topspace_compat setIT.
 Qed.
 
 Lemma closed_toptype_compat : tt_compat (@closed).
 Proof.
-  by move=> d T /f` > ; rw -2!openC open_toptype_compat.
+  by move=> T /f` > ; rw -2!openC open_toptype_compat.
 Qed.
 
-Lemma closed_compat d (T : ptopologicalType d) : closed_in T = closed.
+Lemma closed_compat (T : ptopologicalType) : closed_in T = closed.
 Proof.
   ext=> [s [_]|s cls] ; first by rw closed_toptype_compat.
   by split ; [rw topspace_compat | rw closed_toptype_compat].
@@ -9889,7 +9888,7 @@ Lemma derived_set_of_def {A : Type'} : heq (@derived_set_of A) (fun h616456 : To
 Proof. exact (REFL (@derived_set_of A)). Qed.
 
 Definition closure_of {A : Type'} : (Topology A) -> (A -> Prop) -> A -> Prop := fun T s =>
-  @closure _ (toptype T) s `&` topspace T.
+  @closure (toptype T) s `&` topspace T.
 
 Lemma large_open_in_open {A} (T : Topology A) :
   open_in T `<=` large_open_in T.
@@ -9908,10 +9907,10 @@ Qed.
 
 Lemma closure_toptype_compat : tt_compat (@closure).
 Proof.
-  move=> d T /f` > ; rw/closure/= nbhsE /nbhs/=/nbhs_of_open.
-  by rw large_open_in_compat => /` + ? [B [*]] ; apply ; exists B ; do? split.
+  move=> T /f`> ; rw/closure/= nbhsE /nbhs/=/nbhs_of_open large_open_in_compat.
+  by ext=> + ? [B [*]] ; apply ; exists B ; do? split.
 Qed.
-Lemma closure_of_compat d (T : ptopologicalType d) : closure_of T = closure.
+Lemma closure_of_compat (T : ptopologicalType) : closure_of T = closure.
 Proof.
   move=> /1` ? ; rw/closure_of topspace_compat setIT.
   by rw closure_toptype_compat.
