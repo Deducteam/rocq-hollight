@@ -301,18 +301,19 @@ rm-lpo:
 v:
 	$(MAKE) SET_LP_FILES=1 vfiles
 	$(MAKE) merge-spec-vfiles
-	if ! grep -q Axiom theory_hol.v $(BASE)_types.v $(BASE)_axioms.v; then $(MAKE) SET_V_FILES=1 rm-empty-vfiles; fi
+	$(MAKE) SET_V_FILES=1 rm-empty-vfiles
 
 .PHONY: vfiles
 vfiles: $(LP_FILES:%.lp=%.v)
 
 $(BASE)_param.v: $(BASE)_param.lp
 	@echo lambdapi export -o stt_rocq $<
-	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) $< > $@
+	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) $< | sed -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' -e '/^Axiom thm_.*/d' -e 's/^Axiom \(.*\)\./  \1;/' > $@
+	@echo '}.' >> $@
 
 %.v: %.lp
 	@echo lambdapi export -o stt_rocq $<
-	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) --parametrized $< > $@
+	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) --parametrized $< | sed -e "s/^Require Import $(ROOT_PATH)\.theory_hol\./Require Import $(ROOT_PATH).$(BASE)_param./" -e "/^Require Import $(ROOT_PATH)\.$(BASE)_\(types\|terms\|axioms\)/d" > $@
 
 .PHONY: clean-v
 clean-v: rm-v clean-vo
@@ -386,16 +387,17 @@ endif
 
 .PHONY: rm-empty-vfiles
 rm-empty-vfiles: $(V_FILES:%=%.rm)
-	-rm -f theory_hol.v $(BASE)_types.v $(BASE)_axioms.v
+	-rm -f theory_hol.v $(BASE)_types.v $(BASE)_terms.v $(BASE)_axioms.v
 	@echo update vo.mk ...
-	@sed -e "s/ theory_hol.vo/ $(ROCQFILES:%=%o)/" -e "s/ $(BASE)_types.vo//" -e "s/ $(BASE)_terms.vo//" -e "s/ $(BASE)_axioms.vo//" vo.mk > new-vo.mk
+	@sed -e "s/ theory_hol.vo/ $(ROCQFILES:%=%o) $(BASE)_param.vo/" -e "s/ $(BASE)_\(types\|terms\|axioms\).vo//" vo.mk > new-vo.mk
+	@echo $(BASE)_param.vo: $(ROCQFILES:%=%o) >> new-vo.mk
 	@touch -r vo.mk new-vo.mk
 	@cp -p new-vo.mk vo.mk
 	@-rm -f new-vo.mk
 
 %.v.rm: %.v
 	@echo update $<
-	@sed -i -e "s/theory_hol/$(BASE)_theory/" -e "/^Require Import $(ROOT_PATH)\.$(BASE)_types\.$$/d" -e "/^Require Import $(ROOT_PATH)\.$(BASE)_axioms\.$$/d" -e "\/^Require Import $(ROOT_PATH)\.$(BASE)_terms\.$$/d" -e "\/^Require Import $(ROOT_PATH)\.$(BASE)_terms\.$$/d" $<
+	@sed -i -e "s/theory_hol/$(BASE)_param/" -e "/^Require Import $(ROOT_PATH)\.$(BASE)_\(types\|terms\|axioms\)\.$$/d" $<
 
 #=============================================================================
 # vo: check rocq files

@@ -175,12 +175,9 @@ create_and_check_lib() {
     # generate ${base}_param.v
     rm -f ${base}_param.v
     make param-rocq
-    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' -e '/^Axiom thm_.*/d' -e 's/^Axiom \(.*\)\./  \1;/' ${base}_param.v
-    echo '}.' >> ${base}_param.v
     # generate ${base}_opam.v
     rm -f ${base}_opam.v
     make opam
-    sed -i -e "s/^Require Import $root_path\.theory_hol\./Require Import $root_path.${base}_param./" -e "/^Require Import $root_path\.${base}_\(types\|terms\)\./d" ${base}_opam.v
     # create library
     mkdir -p ../$lib
     cd ../$lib
