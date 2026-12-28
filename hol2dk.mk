@@ -10,6 +10,7 @@ default: help
 
 BASE := $(shell if test -f BASE; then cat BASE; fi)
 ROOT_PATH := $(shell if test -f ROOT_PATH; then cat ROOT_PATH; fi)
+ENCODING := $(shell if test -f ENCODING; then cat ENCODING; fi)
 MAPPING := $(shell if test -f MAPPING; then cat MAPPING; fi)
 RENAMING := $(shell if test -f RENAMING; then cat RENAMING; fi)
 REQUIRING := $(shell if test -f REQUIRING; then cat REQUIRING; fi)
@@ -27,7 +28,7 @@ HOL2DK := hol2dk --root-path $(ROOT_PATH)
 #=============================================================================
 # lambdapi export options
 
-EXPORT_OPTIONS := --encoding ../../encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations -w -v 0
+EXPORT_OPTIONS := --encoding $(ENCODING) --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations -w -v 0
 
 #=============================================================================
 # base files (types, constants and axioms)
@@ -209,7 +210,7 @@ lpsize:
 # clean-lp
 
 .PHONY: clean-lp
-clean-lp: rm-lp rm-lpo-mk rm-mk rm-min rm-max rm-idx rm-brv rm-brp rm-typ rm-sed rm-lpo rm-siz rm-rename-abbrevs rm-tvs clean-lpo clean-v clean-lean
+clean-lp: rm-lp rm-lpo-mk rm-mk rm-min rm-max rm-idx rm-brv rm-brp rm-typ rm-sed rm-lpo rm-siz rm-rename-abbrevs clean-lpo clean-v clean-lean
 	-rm -f lpo.mk
 
 .PHONY: rm-lp
@@ -255,10 +256,6 @@ rm-sed:
 .PHONY: rm-siz
 rm-siz:
 	-find . -maxdepth 1 -name '*.siz' -delete
-
-.PHONY: rm-tvs
-rm-tvs:
-	-find . -maxdepth 1 -name '*.tvs' -delete
 
 #=============================================================================
 # lpo
@@ -469,9 +466,6 @@ clean-votodo: votodo
 #=============================================================================
 # lean: generate lean files
 
-$(BASE).tvs:
-	hol2dk tvs $(BASE)
-
 .PHONY: lean
 lean:
 	$(MAKE) SET_LP_FILES=1 lfiles
@@ -493,9 +487,9 @@ else
 	@(for f in $(STI_FILES:%.sti=%); do echo "import $(ROOT_PATH).$$f"; done) > $@
 endif
 
-$(ROOT_PATH)/%.lean: $(BASE).tvs %.lp
-	@echo lambdapi export -o stt_lean $*.lp
-	@lambdapi export -o stt_lean $(EXPORT_OPTIONS) --parametrized $*.lp > $@
+$(ROOT_PATH)/%.lean: %.lp
+	@echo lambdapi export -o stt_lean $<
+	@lambdapi export -o stt_lean $(EXPORT_OPTIONS) --parametrized $< > $@
 
 .PHONY: clean-lean
 clean-lean: rm-lean

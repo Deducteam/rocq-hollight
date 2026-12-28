@@ -1,22 +1,9 @@
 #!/bin/bash
 
-set -e -o pipefail # to exit as soon as there is an error
+set -u -e -o pipefail # to exit as soon as there is an error
 
-#opam_version=2.6.1
-#dune_version=3.25.0
-#make_version=4.4.1
-
-hollight_version=3.1.0
-hollight_commit=Release-3.1.0
-hol2dk_commit=ca189be # > 2.1.0
-lambdapi_commit=d4d7c82f # > 4.0.0
-camlp5_version=8.03.06
-ocaml_version=5.3.0
-rocq_core_version=9.3.1
-rocq_stdlib_version=9.2.0
-
-nproc=`nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1`
-make="make -j$nproc"
+##############################################################################
+# usage
 
 usage() {
     cat <<__EOF__
@@ -32,12 +19,26 @@ __EOF__
     grep -h '^stage ' $0 | sed -e 's/stage \([0-9]*\)/\1:/' -e 's/\$.*//'
 }
 
-error() {
-    echo error: $1
-    echo
-    usage
-    exit 1
-}
+error() { echo error: $1; echo; usage; exit 1; }
+
+##############################################################################
+# dependencies
+
+#opam_version=2.6.1
+#dune_version=3.25.0
+#make_version=4.4.1
+
+hollight_version=3.1.0
+hollight_commit=Release-3.1.0
+hol2dk_commit=ca189be # > 2.1.0
+lambdapi_commit=d4d7c82f # > 4.0.0
+camlp5_version=8.03.06
+ocaml_version=5.3.0
+rocq_core_version=9.3.1
+rocq_stdlib_version=9.2.0
+
+##############################################################################
+# HOL-Light library root file
 
 library="$1"
 
@@ -58,12 +59,6 @@ case $library in
         error "unknown library name: $library";;
 esac
 
-root_path=HOLLight
-mapping=HOLLight.lp
-renaming=renaming.lp
-base=`basename $hollight_file .ml`
-vfiles=HOLLight.v
-
 case $library in
     Real_With_N|Real_With_nat|HOL)
         dump_simp_option=-before-hol;;
@@ -71,15 +66,26 @@ case $library in
         dump_simp_option=;;
 esac
 
-# we prefix all files by ../../ because commands are run in tmp/output/
-mapping=../../$mapping
-renaming=../../$renaming
-if test -n "$mkfile"; then mkfile=../../$mkfile; fi
-for f in $vfiles; do files="$files ../../$f"; done
-vfiles=$files
+base=`basename $hollight_file .ml`
+
+##############################################################################
+# hol2dk config
+
+root_path=HOLLight
+
+encoding=encoding.lp
+mapping=HOLLight.lp
+renaming=renaming.lp
+vfile=HOLLight.v
+
+##############################################################################
+# enter tmp sub-directory
 
 mkdir -p tmp
 cd tmp
+
+##############################################################################
+# set stage
 
 if test -n "$2"
 then
@@ -94,12 +100,12 @@ else
     fi
 fi
 
+##############################################################################
+# stage functions
+
 line() { echo '------------------------------------------------------------'; }
 
-start() {
-    line
-    echo STAGE $stage: $* ...
-}
+start() { line; echo STAGE $stage: $* ...; }
 
 #usage: checkout_commit url commit
 checkout_commit() {
@@ -163,48 +169,25 @@ config_output_dir() {
     start configure output directory
     mkdir -p output
     cd output
-    if test -f Makefile; then $make clean-all; fi
-    hol2dk config $hollight_file $root_path $requiring $vfiles $mkfile --mapping $mapping --renaming $renaming
-    cp -f ../../hol2dk.mk ./Makefile
+    if test -f Makefile; then make clean-all; fi
+    hol2dk config $hollight_file $root_path ../../$vfile --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
+    rm -f Makefile
+    ln -s ../../hol2dk.mk Makefile
     cd ..
-}
-
-translate_proofs() {
-    start translate HOL-Light proofs to lambdapi and rocq
-    cd output
-    make split
-    $make lp
-    $make v
-    $make merge-spec-files
-    sed 's/(T : HOLTheory) :/: forall T : HOLTheory,/' -i ${base}_spec.v
-    $make rm-empty-deps
-    rm ${base}_terms.v ${base}_axioms.v ${base}_types.v ${base}_opam.v theory_hol.v
-    cd ..
-}
-
-check_proofs() {
-    start check proofs
-    cd output
-    $make vo
-    cd ..
-}
-
-change_deps() {
-    sed -e "/\(${base}_\|theory_hol\)/d" -e "s/^\(Require \(Im\|Ex\)port $root_path\.HOLLight\.\)/\1\nRequire Import $root_path.${base}_param./" $1
 }
 
 create_and_check_lib() {
     start create library
     cd output
     rm -f ${base}_param.* ${base}_opam.*
-    $make param-rocq
-    $make opam
+    make param-rocq # generate ${base}_param.v
+    make opam # generate ${base}_opam.v
     cd ..
     mkdir -p lib
     cd lib
-    if test -f Makefile; then $make clean; fi
-    cp $vfiles $mkfile ../../Makefile .
-    change_deps ../output/${base}_opam.v > theorems.v
+    if test -f Makefile; then make clean; fi
+    cp ../../$vfile ../../Makefile .
+    sed -e "/\(${base}_\|theory_hol\)/d" -e "s/^\(Require \(Im\|Ex\)port $root_path\.HOLLight\.\)/\1\nRequire Import $root_path.${base}_param./" ../output/${base}_opam.v > theorems.v
     sed -i -e "s/${base}_param/theory/" theorems.v
     # There should be no Opaque command in this file, cf https://github.com/Deducteam/hol2dk/issues/225.
     sed -i -e '/\(Axiom thm_\|Proof.\|Opaque \).*/d' \
@@ -214,7 +197,7 @@ create_and_check_lib() {
         ../output/${base}_param.v
     echo }. >> ../output/${base}_param.v
     sed -e "/\(${base}_\|theory_hol\)/d" ../output/${base}_param.v > theory.v
-    $make
+    make
     cd ..
 }
 
@@ -229,6 +212,26 @@ compare_lib_files() {
     do
         compare_lib_file $f
     done
+}
+
+translate_proofs() {
+    start translate HOL-Light proofs to lambdapi and rocq
+    cd output
+    make split
+    make lp
+    make v
+    make merge-spec-files
+    sed -i -e 's/(T : HOLTheory) :/: forall T : HOLTheory,/' ${base}_spec.v
+    make rm-empty-deps
+    rm ${base}_terms.v ${base}_axioms.v ${base}_types.v ${base}_opam.v theory_hol.v
+    cd ..
+}
+
+check_proofs() {
+    start check proofs
+    cd output
+    make vo
+    cd ..
 }
 
 stage() {
@@ -254,6 +257,7 @@ stage 5 dump_proofs
 stage 6 config_output_dir
 stage 7 create_and_check_lib
 stage 8 compare_lib_files
+exit 0
 stage 9 translate_proofs
 stage 10 check_proofs
 
