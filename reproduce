@@ -125,7 +125,7 @@ install_deps() {
     opam pin add rocq-core $rocq_core_version --no-action
     opam pin add rocq-stdlib $rocq_stdlib_version --no-action
     opam repo add rocq-released https://rocq-prover.org/opam/released
-    opam install camlp5 hol_light lambdapi hol2dk rocq-core rocq-stdlib ..
+    opam install -y camlp5 hol_light lambdapi hol2dk rocq-core rocq-stdlib ..
 }
 
 get_hollight_sources() {
@@ -250,9 +250,8 @@ export HOL2DK_DIR=$OPAM_SWITCH_PREFIX/share/hol2dk
 stage 3 get_hollight_sources
 export HOLLIGHT_DIR=`pwd`/hol-light
 stage 4 patch_hollight
-stage 5 true #dump_proofs
+stage 5 dump_proofs
 stage 6 config_output_dir
-exit 0
 stage 7 create_and_check_lib
 stage 8 compare_lib_files
 stage 9 translate_proofs
