@@ -209,10 +209,7 @@ translate_proofs() {
     make split
     make lp
     make v
-    make merge-spec-files
-    sed -i -e 's/(T : HOLTheory) :/: forall T : HOLTheory,/' ${base}_spec.v
-    make rm-empty-deps
-    rm ${base}_terms.v ${base}_axioms.v ${base}_types.v ${base}_opam.v theory_hol.v
+    rm -f theory_hol.v ${base}_types.v ${base}_terms.v ${base}_axioms.v ${base}_opam.v
     cd ..
 }
 
