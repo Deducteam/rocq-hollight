@@ -181,9 +181,7 @@ create_and_check_lib() {
     if test -f Makefile; then make clean; fi
     cp ../../$vfile ../../Makefile .
     sed -e "s/^Require Import $root_path.theory_hol\./Require Import $root_path.theory./" -e "/^Require Import $root_path\.${base}_.*/d" ../$output/${base}_opam.v > parametrized_theorems.v
-    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' \
-        -e '/^Axiom thm_.*/d' -e 's/Axiom \(.*\)\./  \1;/' \
-        ../$output/${base}_param.v
+    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' -e '/^Axiom thm_.*/d' -e 's/Axiom \(.*\)\./  \1;/' ../$output/${base}_param.v
     echo '}.' >> ../$output/${base}_param.v
     cp ../$output/${base}_param.v theory.v
     make
