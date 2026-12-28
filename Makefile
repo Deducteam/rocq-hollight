@@ -18,7 +18,7 @@ _CoqProject: $(VFILES)
 .PHONY: clean
 clean: rocq.mk
 	$(MAKE) -f rocq.mk $@
-	rm -f _CoqProject rocq.mk rocq.mk.conf
+	rm -f _CoqProject rocq.mk rocq.mk.conf META.$(PACKAGE)
 
 %:
 	$(MAKE) -f rocq.mk $@
