@@ -246,7 +246,6 @@ stage 5 dump_proofs
 stage 6 config_output_dir
 stage 7 create_and_check_lib
 stage 8 compare_lib_files
-exit 0
 stage 9 translate_proofs
 stage 10 check_proofs
 
