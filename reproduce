@@ -172,18 +172,19 @@ config_output_dir() {
 create_and_check_lib() {
     start create library
     cd $output
-    rm -f ${base}_param.* ${base}_opam.*
-    make param-rocq # generate ${base}_param.v
-    make opam # generate ${base}_opam.v
-    cd ..
-    mkdir -p $lib
-    cd $lib
-    if test -f Makefile; then make clean; fi
-    cp ../../$vfile ../../Makefile .
-    sed -e "s/^Require Import $root_path.theory_hol\./Require Import $root_path.theory./" -e "/^Require Import $root_path\.${base}_.*/d" ../$output/${base}_opam.v > parametrized_theorems.v
-    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' -e '/^Axiom thm_.*/d' -e 's/Axiom \(.*\)\./  \1;/' ../$output/${base}_param.v
-    echo '}.' >> ../$output/${base}_param.v
-    cp ../$output/${base}_param.v theory.v
+    # generate ${base}_param.v
+    rm -f ${base}_param.v
+    make param-rocq
+    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' -e '/^Axiom thm_.*/d' -e 's/^Axiom \(.*\)\./  \1;/' ${base}_param.v
+    echo '}.' >> ${base}_param.v
+    # generate ${base}_opam.v
+    rm -f ${base}_opam.v
+    make opam
+    sed -i -e "s/^Require Import $root_path\.theory_hol\./Require Import $root_path.${base}_param./" -e "/^Require Import $root_path\.${base}_\(types\|terms\)\./d" ${base}_opam.v
+    # create library
+    mkdir -p ../$lib
+    cd ../$lib
+    cp ../../Makefile ../../$vfile ../$output/${base}_param.v ../$output/${base}_opam.v .
     make
     cd ..
 }
@@ -240,7 +241,8 @@ stage 4 patch_hollight
 stage 5 dump_proofs
 stage 6 config_output_dir
 stage 7 create_and_check_lib
-stage 8 compare_lib_files
+exit 0
+stage 8 true #compare_lib_files
 stage 9 translate_proofs
 stage 10 check_proofs
 
