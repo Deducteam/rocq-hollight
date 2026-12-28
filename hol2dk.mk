@@ -27,7 +27,8 @@ HOL2DK := hol2dk --root-path $(ROOT_PATH)
 #=============================================================================
 # lambdapi export options
 
-EXPORT_OPTIONS := --encoding ..\/..\/encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations --parametrized -w -v 0
+EXPORT_OPTIONS := --encoding ../../encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations -w -v 0
+
 #=============================================================================
 # base files (types, constants and axioms)
 
@@ -308,9 +309,13 @@ v:
 .PHONY: vfiles
 vfiles: $(LP_FILES:%.lp=%.v)
 
-%.v: %.lp
+$(BASE)_param.v: $(BASE)_param.lp
 	@echo lambdapi export -o stt_rocq $<
 	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) $< > $@
+
+%.v: %.lp
+	@echo lambdapi export -o stt_rocq $<
+	@lambdapi export -o stt_rocq $(EXPORT_OPTIONS) --parametrized $< > $@
 
 .PHONY: clean-v
 clean-v: rm-v clean-vo
@@ -324,9 +329,7 @@ rm-v:
 opam: $(BASE_FILES:%=%.v) $(BASE)_opam.v
 
 .PHONY: param-rocq
-param-rocq: $(BASE)_param.lp
-	@echo lambdapi export -o stt_rocq $<
-	@lambdapi export -o stt_rocq --encoding ..\/..\/encoding.lp --mapping $(MAPPING) --renaming $(RENAMING) --requiring "$(REQUIRING)" --use-notations $< > $(BASE)_param.v
+param-rocq: $(BASE)_param.v
 
 #=============================================================================
 # merge-spec-vfiles
@@ -492,7 +495,7 @@ endif
 
 $(ROOT_PATH)/%.lean: $(BASE).tvs %.lp
 	@echo lambdapi export -o stt_lean $*.lp
-	@lambdapi export -o stt_lean $(EXPORT_OPTIONS) --arities $(BASE).tvs $*.lp > $@
+	@lambdapi export -o stt_lean $(EXPORT_OPTIONS) --parametrized $*.lp > $@
 
 .PHONY: clean-lean
 clean-lean: rm-lean

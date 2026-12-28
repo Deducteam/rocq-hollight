@@ -1,4 +1,5 @@
 LIBNAME=HOLLight
+PACKAGE=rocq-hollight
 
 .SUFFIXES:
 
@@ -7,10 +8,10 @@ default: rocq.mk
 	$(MAKE) -f rocq.mk
 
 rocq.mk: _CoqProject
-	rocq makefile -f _CoqProject -o $@
+	rocq makefile --rocq-package $(PACKAGE) -f _CoqProject -o $@
 
 _CoqProject:
-	echo "-R . $(LIBNAME) ." > $@
+	echo -R . $(LIBNAME) `ls *.v` > $@
 
 .PHONY: clean
 clean: rocq.mk

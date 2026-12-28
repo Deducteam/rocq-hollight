@@ -20,7 +20,7 @@ HB.instance Definition _ (G : Algebra.ChoiceBaseAddUMagma.type) :=
 
 From mathcomp Require Import topology normedtype reals derive realfun.
 Import preorder.Order Order.TTheory GRing GRing.Theory Num.Theory Logic.
-From HOLLight Require Import HOL_Light theorems.
+From HOLLight Require Import HOLLight theorems.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.

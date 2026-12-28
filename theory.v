@@ -1,4 +1,4 @@
-Require Import HOLLight.HOL_Light.
+Require Import HOLLight.HOLLight.
 Record HOLTheory := {
   heq : forall {A : Type'}, A -> A -> Prop;
   mk_choice : forall {A : Type'}, (A -> Prop) -> A;

@@ -1,4 +1,4 @@
-Require Import HOLLight.HOL_Light.
+Require Import HOLLight.HOLLight.
 Require Import HOLLight.theory.
 Axiom thm_T_DEF : forall (T : HOLTheory), heq T (htrue T) (heq T (fun p : Prop => p) (fun p : Prop => p)).
 Axiom thm_AND_DEF : forall (T : HOLTheory), heq T (hand T) (fun p : Prop => fun q : Prop => heq T (fun f : Prop -> Prop -> Prop => f p q) (fun f : Prop -> Prop -> Prop => f (htrue T) (htrue T))).

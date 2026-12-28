@@ -14,10 +14,6 @@ more details.
 
 **Installation using [opam](https://opam.ocaml.org/)**
 
-<!-- TODO: outdated. Not yet opam ready. -->
-
-Dependencies: [rocq-equations](https://github.com/rocq-prover/equations), [rocq-mathcomp-analysis-stdlib](https://github.com/math-comp/analysis/tree/master/reals_stdlib), [rocq-mathcomp-zify](https://github.com/math-comp/mczify), [coq-fourcolor-reals](https://github.com/coq-community/fourcolor)
-
 ```
 opam repo add rocq-released https://rocq-prover.org/opam/released
 opam install rocq-hollight
@@ -26,8 +22,7 @@ opam install rocq-hollight
 **Usage in a Rocq file**
 
 ```
-From mathcomp Require Import boot algebra.
-Require Import HOLLight.aligned_theorems.
+From HOLLight Require Import aligned_theorems.
 Check thm_DIV_DIV.
 ```
 
