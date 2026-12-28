@@ -1,4 +1,4 @@
-From HOLLight Require Import theorems alignments.
+From HOLLight Require Import parametrized_theorems alignments.
 Import theorem_simplification.
 Definition thm_T_DEF := simp_thm thm_T_DEF.
 Definition thm_AND_DEF := simp_thm thm_AND_DEF.

@@ -43,30 +43,23 @@ rocq_stdlib_version=9.2.0
 library="$1"
 
 case $library in
-    Real_With_N|Real_With_nat)
-        hollight_file=hol_upto_real.ml;;
-    HOL)
-        hollight_file=hol.ml;;
-    Multivariate)
-        hollight_file=Multivariate/make_complex.ml;;
-    Unif)
-        hollight_file=Logic/make_upto_unif.ml;;
-    Logic)
-        hollight_file=Logic/make.ml;;
-    "")
-        error "library argument expected";;
-    *)
-        error "unknown library name: $library";;
+    arith) hollight_file=hol_upto_arith.ml;;
+    real) hollight_file=hol_upto_real.ml;;
+    hol) hollight_file=hol.ml;;
+    Multivariate) hollight_file=Multivariate/make_complex.ml;;
+    Logic) hollight_file=Logic/make.ml;;
+    "") error "library argument expected";;
+    *) error "unknown library name: $library";;
 esac
 
 case $library in
-    Real_With_N|Real_With_nat|HOL)
-        dump_simp_option=-before-hol;;
-    *)
-        dump_simp_option=;;
+    arith|real|hol) dump_simp_option=-before-hol;;
+    *) dump_simp_option=;;
 esac
 
 base=`basename $hollight_file .ml`
+output=output-$library
+lib=lib-$library
 
 ##############################################################################
 # hol2dk config
@@ -167,8 +160,8 @@ dump_proofs() {
 
 config_output_dir() {
     start configure output directory
-    mkdir -p output
-    cd output
+    mkdir -p $output
+    cd $output
     if test -f Makefile; then make clean-all; fi
     hol2dk config $hollight_file $root_path ../../$vfile --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
     rm -f Makefile
@@ -178,25 +171,21 @@ config_output_dir() {
 
 create_and_check_lib() {
     start create library
-    cd output
+    cd $output
     rm -f ${base}_param.* ${base}_opam.*
     make param-rocq # generate ${base}_param.v
     make opam # generate ${base}_opam.v
     cd ..
-    mkdir -p lib
-    cd lib
+    mkdir -p $lib
+    cd $lib
     if test -f Makefile; then make clean; fi
     cp ../../$vfile ../../Makefile .
-    sed -e "/\(${base}_\|theory_hol\)/d" -e "s/^\(Require \(Im\|Ex\)port $root_path\.HOLLight\.\)/\1\nRequire Import $root_path.${base}_param./" ../output/${base}_opam.v > theorems.v
-    sed -i -e "s/${base}_param/theory/" theorems.v
-    # There should be no Opaque command in this file, cf https://github.com/Deducteam/hol2dk/issues/225.
-    sed -i -e '/\(Axiom thm_\|Proof.\|Opaque \).*/d' \
-        -e 's/\(Require Import .*\)/\1\nRecord HOLTheory := {/' \
-        -e 's/\(Axiom\|Lemma\) \(.*\)\./  \2;/' \
-        -e 's/Definition \(.*\) := .*/  \1;/' \
-        ../output/${base}_param.v
-    echo }. >> ../output/${base}_param.v
-    sed -e "/\(${base}_\|theory_hol\)/d" ../output/${base}_param.v > theory.v
+    sed -e "s/^Require Import $root_path.theory_hol\./Require Import $root_path.theory./" -e "/^Require Import $root_path\.${base}_.*/d" ../$output/${base}_opam.v > parametrized_theorems.v
+    sed -i -e 's/^\(Require Import .*\)/\1\nRecord HOLTheory := {/' \
+        -e '/^Axiom thm_.*/d' -e 's/Axiom \(.*\)\./  \1;/' \
+        ../$output/${base}_param.v
+    echo '}.' >> ../$output/${base}_param.v
+    cp ../$output/${base}_param.v theory.v
     make
     cd ..
 }
@@ -204,11 +193,11 @@ create_and_check_lib() {
 compare_lib_file() {
     line
     echo compare $1 ...
-    diff ../$1 lib/$1
+    diff ../$1 $lib/$1
 }
 
 compare_lib_files() {
-    for f in theory.v theorems.v
+    for f in theory.v parametrized_theorems.v
     do
         compare_lib_file $f
     done
@@ -216,7 +205,7 @@ compare_lib_files() {
 
 translate_proofs() {
     start translate HOL-Light proofs to lambdapi and rocq
-    cd output
+    cd $output
     make split
     make lp
     make v
@@ -229,7 +218,7 @@ translate_proofs() {
 
 check_proofs() {
     start check proofs
-    cd output
+    cd $output
     make vo
     cd ..
 }

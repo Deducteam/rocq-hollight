@@ -10,8 +10,10 @@ default: rocq.mk
 rocq.mk: _CoqProject
 	rocq makefile --rocq-package $(PACKAGE) -f _CoqProject -o $@
 
-_CoqProject:
-	echo -R . $(LIBNAME) `ls *.v` > $@
+VFILES := $(wildcard *.v)
+
+_CoqProject: $(VFILES)
+	echo -R . $(LIBNAME) $^ > $@
 
 .PHONY: clean
 clean: rocq.mk
