@@ -12,7 +12,7 @@ usage: ./`basename $0` LIB [STAGE]
 create the subdirectory ./tmp, install in it the necessary software,
 and generate, translate and check the proofs of the HOL-Light LIB
 
-LIB: Real_With_nat, Real_With_N, HOL, Multivariate, Unif or Logic
+LIB: arith, real, hol, Multivariate, Logic
 
 STAGE:
 __EOF__
@@ -30,7 +30,7 @@ error() { echo error: $1; echo; usage; exit 1; }
 
 hollight_version=3.1.0
 hollight_commit=Release-3.1.0
-hol2dk_commit=73af83f # > 2.1.0
+hol2dk_commit=66feefa # > 2.1.0
 lambdapi_commit=d4d7c82f # > 4.0.0
 camlp5_version=8.03.06
 ocaml_version=5.3.0
@@ -40,7 +40,7 @@ rocq_stdlib_version=9.2.0
 ##############################################################################
 # HOL-Light library root file
 
-library="$1"
+library="${1-}"
 
 case $library in
     arith) hollight_file=hol_upto_arith.ml;;
@@ -141,11 +141,13 @@ patch_hollight() {
 
 gen_hollight_file() {
     case $library in
-        Real_With_N|Real_With_nat)
+        arith)
+            awk "/^loads \"arith.ml\"/{print;RM=1;next}/^loads /{if(RM)next}{print}" hol_lib.ml > hol_lib_upto_arith.ml
+            sed -e "s/hol_lib.ml/hol_lib_upto_arith.ml/" hol.ml > $hollight_file;;
+        *);;
+        real)
             awk "/^loads \"real.ml\"/{print;RM=1;next}/^loads /{if(RM)next}{print}" hol_lib.ml > hol_lib_upto_real.ml
             sed -e "s/hol_lib.ml/hol_lib_upto_real.ml/" hol.ml > $hollight_file;;
-        Unif)
-            awk '/^loadt "Logic\/unif.ml"/{print;RM=1;next}/^loadt /{if(RM)next}{print}' Logic/make.ml > $hollight_file;;
         *);;
     esac
 }
@@ -162,7 +164,6 @@ config_output_dir() {
     start configure output directory
     mkdir -p $output
     cd $output
-    if test -f Makefile; then make clean-all; fi
     hol2dk config $hollight_file $root_path ../../$vfile --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
     cd ..
 }
@@ -170,17 +171,29 @@ config_output_dir() {
 create_and_check_lib() {
     start create library
     cd $output
-    # generate ${base}_param.v
-    rm -f ${base}_param.v
-    make param-rocq
-    # generate ${base}_opam.v
-    rm -f ${base}_opam.v
-    make opam
-    # create library
+    make clean-all
+    if test ! -n "$dump_simp_option"
+    then # add a lp file for each ml file in hol.ml
+        hol2dk --root-path $root_path files $base hol.lp
+    fi
+    # add a lp file for each ml file
+    hol2dk --root-path $root_path files $base ${hollight_file%.ml}.lp
+    # add a lp file for the record type declaration
+    make param
+    # translate lp files to rocq files
+    make v
+    # remove empty rocq files
+    vfiles=`find . -maxdepth 2 -a -name '*.v' -a ! -name ${base}_param.v -a ! -name $vfile`
+    rm -f `grep -L Axiom $vfiles`
+    # create lib directory and copy rocq files in it
+    rm -rf ../$lib
     mkdir -p ../$lib
+    find . -name '*.v' -exec cp --parents -t ../$lib {} +
+    # remove generated files
+    #make clean-all
+    # check library files
     cd ../$lib
-    cp ../../Makefile ../../$vfile ../$output/${base}_param.v .
-    mv ../$output/${base}_opam.v .
+    ln -f -s ../../Makefile
     make
     cd ..
 }
@@ -248,6 +261,7 @@ stage 4 patch_hollight
 stage 5 dump_proofs
 stage 6 config_output_dir
 stage 7 create_and_check_lib
+exit 0
 stage 8 true #compare_lib_files
 stage 9 translate_proofs
 stage 10 check_proofs

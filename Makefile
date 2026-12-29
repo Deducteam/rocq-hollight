@@ -10,7 +10,7 @@ default: rocq.mk
 rocq.mk: _CoqProject
 	rocq makefile --rocq-package $(PACKAGE) -f _CoqProject -o $@
 
-VFILES := $(wildcard *.v)
+VFILES := $(shell find . -maxdepth 2 -a -name '*.v')
 
 _CoqProject: $(VFILES)
 	echo -R . $(LIBNAME) $^ > $@
