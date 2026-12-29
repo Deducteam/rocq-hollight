@@ -261,7 +261,6 @@ stage 4 patch_hollight
 stage 5 dump_proofs
 stage 6 config_output_dir
 stage 7 create_and_check_lib
-exit 0
 stage 8 true #compare_lib_files
 stage 9 translate_proofs
 stage 10 check_proofs
