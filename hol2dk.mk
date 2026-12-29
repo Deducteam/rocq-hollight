@@ -371,7 +371,7 @@ $(BASE)_spec.v:
 	@echo Require Import $(ROOT_PATH).theory_hol. >> $@.tmp
 	@echo Require Import $(ROOT_PATH).$(BASE)_types. >> $@.tmp
 	@echo Require Import $(ROOT_PATH).$(BASE)_terms. >> $@.tmp
-	@find . -maxdepth 1 -name '*_spec.v' -a ! -name $@ -a ! -name '*_part_*_spec.v' | xargs cat | sed -e '/^Require /d' -e 's/^Lemma /Axiom /' -e '/^Proof\./d' >> $@.tmp
+	@find . -maxdepth 1 -name '*_spec.v' -a ! -name $@ -a ! -name '*_part_*_spec.v' | xargs cat | sed -e '/^Require /d' -e 's/^Lemma /Axiom /' -e 's/(HOLT : HOLTheory) :/: forall HOLT : HOLTheory,/' -e '/^Proof\./d' >> $@.tmp
 	mv -f $@.tmp $@
 
 .PHONY: rm-spec-vfiles
