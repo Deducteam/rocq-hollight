@@ -216,6 +216,18 @@ check_proofs() {
     cd ..
 }
 
+print_time() {
+    for f in `ls -1 time-$library-* | sort -V`
+    do
+        t=`cat $f`
+        printf '%02d:%02d:%02d ' $((t/3600)) $((t%3600/60)) $((t%60))
+        echo `grep "^stage ${f##*-} " ../$0`
+    done
+}
+
+##############################################################################
+# main procedure
+
 stage() {
     if test $1 -eq $stage
     then
@@ -241,10 +253,4 @@ stage 7 create_and_check_lib
 stage 8 true #compare_lib_files
 stage 9 translate_proofs
 stage 10 check_proofs
-
-for f in `ls -1 time-$library-* | sort -V`
-do
-    t=`cat $f`
-    printf '%02d:%02d:%02d ' $((t/3600)) $((t%3600/60)) $((t%60))
-    echo `grep "^stage ${f##*-} " ../$0`
-done
+stage 11 print_time
