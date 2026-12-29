@@ -11,6 +11,7 @@ on:
       - '*.v'
       - 'Makefile'
   push:
+    branches: [main]
     paths:
       - '.github/workflows/main.yml'
       - '_CoqProject'
