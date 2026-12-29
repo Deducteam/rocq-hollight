@@ -351,7 +351,7 @@ update-vfiles: $(V_FILES_TO_UPDATE:%=%.update)
 # $(ROOT_PATH).$(BASE)_spec", and remove duplicated lines.
 # https://stackoverflow.com/questions/71744922/how-do-i-remove-duplicate-lines-using-sed-without-sorting
 %.v.update: %.v
-	@echo update $*.v
+	@echo merge spec files in $*.v
 	@sed -i -e 's/^\(Require .*_part_.*_spec\)\.$$/\1_./g' -e "s/^Require .*_spec\.$$/Require Import $(ROOT_PATH).$(BASE)_spec./" -e 's/^\(Require .*_part_.*_spec\)_\.$$/\1./' $*.v
 	@sed -i -e '$$!N; /^\(Require .*\)\n\1$$/!P; D' $*.v
 
@@ -396,7 +396,7 @@ rm-empty-vfiles: $(V_FILES:%=%.rm)
 	@-rm -f new-vo.mk
 
 %.v.rm: %.v
-	@echo update $<
+	@echo remove empty deps in $<
 	@sed -i -e "s/theory_hol/$(BASE)_param/" -e "/^Require Import $(ROOT_PATH)\.$(BASE)_\(types\|terms\|axioms\)\.$$/d" $<
 
 #=============================================================================
@@ -472,7 +472,7 @@ clean-votodo: votodo
 lean:
 	$(MAKE) SET_LP_FILES=1 lfiles
 	$(MAKE) merge-spec-lfiles
-	if ! grep -q Axiom theory_hol.lean $(BASE)_types.lean $(BASE)_axioms.lean; then $(MAKE) SET_L_FILES=1 rm-empty-lfiles; fi
+	$(MAKE) SET_L_FILES=1 rm-empty-lfiles
 	$(MAKE) opam-lean-attr
 
 .PHONY: lfiles
@@ -525,7 +525,7 @@ update-lfiles: $(L_FILES_TO_UPDATE:%=%.update)
 # and remove duplicated lines.
 # https://stackoverflow.com/questions/71744922/how-do-i-remove-duplicate-lines-using-sed-without-sorting
 %.lean.update: %.lean
-	@echo update $*.lean
+	@echo merge spec files in $*.lean
 	@sed -i -e 's/^\(import\|open\) \(.*_part_.*_spec\)$$/\1 \2_/g' -e "s/^\(import\|open\) .*_spec$$/\1 $(ROOT_PATH).$(BASE)_spec/" -e 's/^\(import\|open\) \(.*_part_.*_spec\)_$$/\1 \2/' $*.lean
 	@sed -i -e '$$!N;/^\(import .*\)\n\1$$/!P;D' $*.lean
 	@sed -i -e '$$!N;/^\(open .*\)\n\1$$/!P;D' $*.lean
@@ -561,10 +561,10 @@ endif
 
 .PHONY: rm-empty-lfiles
 rm-empty-lfiles: $(L_FILES:%=%.rm)
-	-rm -f $(ROOT_PATH)/theory_hol.lean $(ROOT_PATH)/$(BASE)_types.lean $(ROOT_PATH)/$(BASE)_axioms.lean
+	-rm -f $(ROOT_PATH)/theory_hol.lean $(ROOT_PATH)/$(BASE)_types.lean $(ROOT_PATH)/$(BASE)_terms.lean $(ROOT_PATH)/$(BASE)_axioms.lean
 
 %.lean.rm: %.lean
-	@echo update $<
+	@echo remove empty deps in $<
 	@sed -i -e "/^\(import\|open\) $(ROOT_PATH)\.theory_hol$$/d" -e "/^\(import\|open\) $(ROOT_PATH)\.$(BASE)_types$$/d" -e "/^\(import\|open\) $(ROOT_PATH)\.$(BASE)_axioms$$/d" $<
 
 #=============================================================================
