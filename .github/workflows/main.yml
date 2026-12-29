@@ -6,10 +6,14 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
+      - '.github/workflows/main.yml'
+      - '_CoqProject'
       - '*.v'
       - 'Makefile'
   push:
     paths:
+      - '.github/workflows/main.yml'
+      - '_CoqProject'
       - '*.v'
       - 'Makefile'
   workflow_dispatch:
@@ -20,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        coq_version: [dev, '9.0', '9.1', '9.2']
+        coq_version: [dev, '9.3']
       fail-fast: false
     steps:
       - uses: actions/checkout@v7

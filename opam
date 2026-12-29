@@ -12,17 +12,19 @@ maintainer: "frederic.blanqui@inria.fr"
 authors: ["Frédéric Blanqui"]
 license: "CeCILL-2.1"
 depends: [
-  "rocq-mathcomp-analysis-stdlib"
+  "rocq-core" {>= "9.3"}
+  "rocq-mathcomp-analysis"
   "rocq-mathcomp-algebra" {>= "2.6"}
   "coq-fourcolor-reals" {>= "1.4.2"}
   "rocq-mathcomp-zify"
-  "rocq-equations" {>= "1.3.1+9.0"}
+  "rocq-equations"
+  "rocq-mathcomp-analysis-stdlib"
 ]
 build: [make "-j%{jobs}%"]
 install: [make "install"]
 tags: [
   "logpath:HOLLight"
-  "date:2026-09-08"
+  "date:2026-12-28"
   "category:Mathematics/Arithmetic and Number Theory/Miscellaneous"
   "category:Mathematics/Real Numbers"
   "category:Mathematics/Real Calculus and Topology"

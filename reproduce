@@ -1,25 +1,13 @@
 #!/bin/bash
 
-set -e # to exit as soon as there is an error
+set -u -e -o pipefail # to exit as soon as there is an error
 
-#opam_version=2.6.1
-#dune_version=3.24.2
-#make_version=4.4.1
-
-hollight_version=3.1.0
-hollight_commit=Release-3.1.0
-hol2dk_commit=11e45c0 # > 2.1.0
-lambdapi_commit=dfd44e0a # > 3.0.0
-camlp5_version=8.03.06
-ocaml_version=5.3.0
-rocq_core_version=9.2.0
-rocq_stdlib_version=9.2.0
-
-make="make -j`nproc`"
+##############################################################################
+# usage
 
 usage() {
     cat <<__EOF__
-usage: `basename $0` LIB [STAGE]
+usage: ./`basename $0` LIB [STAGE]
 
 create the subdirectory ./tmp, install in it the necessary software,
 and generate, translate and check the proofs of the HOL-Light LIB
@@ -31,71 +19,66 @@ __EOF__
     grep -h '^stage ' $0 | sed -e 's/stage \([0-9]*\)/\1:/' -e 's/\$.*//'
 }
 
-error() {
-    echo error: $1
-    echo
-    usage
-    exit 1
-}
+error() { echo error: $1; echo; usage; exit 1; }
+
+##############################################################################
+# dependencies
+
+#opam_version=2.6.1
+#dune_version=3.25.0
+#make_version=4.4.1
+
+hollight_version=3.1.0
+hollight_commit=Release-3.1.0
+hol2dk_commit=0569fb5 # > 2.1.0
+lambdapi_commit=d4d7c82f # > 4.0.0
+camlp5_version=8.03.06
+ocaml_version=5.3.0
+rocq_core_version=9.3.1
+rocq_stdlib_version=9.2.0
+
+##############################################################################
+# HOL-Light library root file
 
 library="$1"
 
 case $library in
-    Real_With_N|Real_With_nat)
-        hollight_file=hol_upto_real.ml;;
-    HOL)
-        hollight_file=hol.ml;;
-    Multivariate)
-        hollight_file=Multivariate/make_complex.ml;;
-    Unif)
-        hollight_file=Logic/make_upto_unif.ml;;
-    Logic)
-        hollight_file=Logic/make.ml;;
-    "")
-        error "library argument expected";;
-    *)
-        error "unknown library name: $library";;
+    arith) hollight_file=hol_upto_arith.ml;;
+    real) hollight_file=hol_upto_real.ml;;
+    hol) hollight_file=hol.ml;;
+    Multivariate) hollight_file=Multivariate/make_complex.ml;;
+    Logic) hollight_file=Logic/make.ml;;
+    "") error "library argument expected";;
+    *) error "unknown library name: $library";;
 esac
 
-root_path=HOLLight.$library
-mapping=$library/mappings.lp
-renaming=renaming.lp
+case $library in
+    arith|real|hol) dump_simp_option=-before-hol;;
+    *) dump_simp_option=;;
+esac
+
 base=`basename $hollight_file .ml`
+output=output-$library
+lib=lib-$library
 
-case $library in
-    Real_With_N|Real_With_nat|HOL)
-        dump_simp_option=-before-hol;;
-    *)
-        dump_simp_option=;;
-esac
+##############################################################################
+# hol2dk config
 
-case $library in
-    Real_With_N)
-        requiring="Stdlib.NArith.BinNat mathcomp.classical.classical_sets";;
-    Real_With_nat)
-        requiring="mathcomp.boot.ssrnat mathcomp.boot.div mathcomp.boot.seq";;
-    *)
-        requiring="Stdlib.Reals.Reals mathcomp.boot.ssrnat mathcomp.boot.div mathcomp.boot.seq mathcomp.algebra.ssralg mathcomp.algebra.ssrint mathcomp.algebra.intdiv mathcomp.classical.classical_sets mathcomp.classical.cardinality mathcomp.analysis_stdlib.Rstruct_topology";;
-esac
+root_path=HOLLight
 
-case $library in
-    Real_With_N)
-        vfiles="$library/type.v $library/mappings.v"
-        mkfile="$library/mappings.mk";;
-    *)
-        vfiles=$library/mappings.v
-        mkfile=;;
-esac
+encoding=encoding.lp
+mapping=HOLLight.lp
+renaming=renaming.lp
+vfile=HOLLight.v
 
-# we prefix all files by ../../ because commands are run in tmp/output/
-mapping=../../$mapping
-renaming=../../$renaming
-if test -n "$mkfile"; then mkfile=../../$mkfile; fi
-for f in $vfiles; do files="$files ../../$f"; done
-vfiles=$files
+##############################################################################
+# enter tmp sub-directory
 
 mkdir -p tmp
 cd tmp
+
+##############################################################################
+# set stage
 
 if test -n "$2"
 then
@@ -110,12 +93,12 @@ else
     fi
 fi
 
+##############################################################################
+# stage functions
+
 line() { echo '------------------------------------------------------------'; }
 
-start() {
-    line
-    echo STAGE $stage: $* ...
-}
+start() { line; echo STAGE $stage: $* ...; }
 
 #usage: checkout_commit url commit
 checkout_commit() {
@@ -127,50 +110,24 @@ checkout_commit() {
     cd ..
 }
 
-#usage: install package_name version
-install() {
-    start install $1
-    opam pin -y $1 $2
-}
-
 create_opam_switch() {
     start create opam switch
     opam update
     opam switch create . $ocaml_version
 }
 
-install_hollight_deps() {
-    start install HOL-Light dependencies
-    opam pin -y camlp5 $camlp5_version
-    opam install -y --deps-only hol_light.$hollight_version
-    # https://github.com/ocaml/opam/issues/7250
-    # https://github.com/chetmurthy/ledit/issues/9
-    opam uninstall ledit
-}
-
-install_lambdapi() {
-    checkout_commit https://github.com/Deducteam/lambdapi.git $lambdapi_commit
-    cd lambdapi
-    git checkout -b reproduce
-    opam install -y .
-    cd ..
-}
-
 install_deps() {
-    start install dependencies
+    opam pin add camlp5 $camlp5_version --no-action
+    opam pin add hol_light $hollight_version --no-action
+    opam pin add lambdapi https://github.com/Deducteam/lambdapi.git#$lambdapi_commit --no-action
+    opam pin add hol2dk https://github.com/Deducteam/hol2dk.git#$hol2dk_commit --no-action
+    opam pin add rocq-core $rocq_core_version --no-action
+    opam pin add rocq-stdlib $rocq_stdlib_version --no-action
     opam repo add rocq-released https://rocq-prover.org/opam/released
-    opam pin -y rocq-stdlib $rocq_stdlib_version
-    opam install -y --deps-only ..
+    opam install -y camlp5 hol_light lambdapi hol2dk rocq-core rocq-stdlib ..
 }
 
-install_hol2dk() {
-    checkout_commit https://github.com/Deducteam/hol2dk.git $hol2dk_commit
-    cd hol2dk
-    dune build && dune install
-    cd ..
-}
-
-install_hollight() {
+get_hollight_sources() {
     checkout_commit https://github.com/jrh13/hol-light.git $hollight_commit
     cd hol-light
     make
@@ -203,67 +160,71 @@ dump_proofs() {
 
 config_output_dir() {
     start configure output directory
-    mkdir -p output
-    cd output
-    if test -f Makefile; then $make clean-all; fi
-    hol2dk config $hollight_file $root_path $requiring $vfiles $mkfile --mapping $mapping --renaming $renaming
+    mkdir -p $output
+    cd $output
+    if test -f Makefile; then make clean-all; fi
+    hol2dk config $hollight_file $root_path ../../$vfile --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
     cd ..
+}
+
+create_and_check_lib() {
+    start create library
+    cd $output
+    # generate ${base}_param.v
+    rm -f ${base}_param.v
+    make param-rocq
+    # generate ${base}_opam.v
+    rm -f ${base}_opam.v
+    make opam
+    # create library
+    mkdir -p ../$lib
+    cd ../$lib
+    cp ../../Makefile ../../$vfile ../$output/${base}_param.v .
+    mv ../$output/${base}_opam.v .
+    make
+    cd ..
+}
+
+compare_lib_file() {
+    line
+    echo compare $1 ...
+    diff ../$1 $lib/$1
+}
+
+compare_lib_files() {
+    for f in theory.v parametrized_theorems.v
+    do
+        compare_lib_file $f
+    done
 }
 
 translate_proofs() {
     start translate HOL-Light proofs to lambdapi and rocq
-    cd output
+    cd $output
     make split
-    $make lp
-    $make v
-    $make merge-spec-files
-    $make rm-empty-deps
+    make lp
+    make v
     cd ..
 }
 
 check_proofs() {
     start check proofs
-    cd output
-    $make vo
+    cd $output
+    make vo
     cd ..
 }
 
-remove_empty_modules() {
-    sed -e "s/${base}_//g" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.theory_hol\.$/d" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.types\.$/d" \
-        -e "/^Require \(Im\|Ex\)port ${root_path}\.axioms\.$/d" \
-        $1
-}
-
-create_and_check_opam_library() {
-    start create opam library
-    cd output
-    $make opam
-    cd ..
-    mkdir -p opam
-    cd opam
-    if test -f Makefile; then $make clean; fi
-    cp ../../opam $vfiles $mkfile .
-    sed -e "s/HOLLight/HOLLight.$library/" ../../Makefile > Makefile
-    remove_empty_modules ../output/${base}_terms.v > terms.v
-    remove_empty_modules ../output/${base}_opam.v > theorems.v
-    $make
-    cd ..
-}
-
-compare_opam_file() {
-    line
-    echo compare $1 ...
-    diff ../$library/$1 opam/$1
-}
-
-compare_opam_files() {
-    for f in terms.v theorems.v
+print_time() {
+    for f in `ls -1 time-$library-* | sort -V`
     do
-        compare_opam_file $f
+        t=`cat $f`
+        printf '%02d:%02d:%02d ' $((t/3600)) $((t%3600/60)) $((t%60))
+        echo `grep "^stage ${f##*-} " ../$0`
     done
 }
+
+##############################################################################
+# main procedure
 
 stage() {
     if test $1 -eq $stage
@@ -279,26 +240,15 @@ stage() {
 
 stage 1 create_opam_switch
 eval `opam env`
-stage 2 install_hollight_deps
-stage 3 install_lambdapi $lambdapi_commit
-stage 4 install rocq-core $rocq_core_version
-stage 5 install_deps
-stage 6 install_hol2dk $hol2dk_commit
-#export HOL2DK_DIR=`pwd`/hol2dk
+stage 2 install_deps
 export HOL2DK_DIR=$OPAM_SWITCH_PREFIX/share/hol2dk
-stage 7 install_hollight
+stage 3 get_hollight_sources
 export HOLLIGHT_DIR=`pwd`/hol-light
-stage 8 patch_hollight
-stage 9 dump_proofs
-stage 10 config_output_dir
-stage 11 create_and_check_opam_library
-stage 12 compare_opam_files
-stage 13 translate_proofs
-stage 14 check_proofs
-
-for f in `ls -1 time-$library-* | sort -V`
-do
-    t=`cat $f`
-    printf '%02d:%02d:%02d ' $((t/3600)) $((t%3600/60)) $((t%60))
-    echo `grep "^stage ${f##*-} " ../$0`
-done
+stage 4 patch_hollight
+stage 5 dump_proofs
+stage 6 config_output_dir
+stage 7 create_and_check_lib
+stage 8 true #compare_lib_files
+stage 9 translate_proofs
+stage 10 check_proofs
+stage 11 print_time

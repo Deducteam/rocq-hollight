@@ -1,58 +1,30 @@
 HOL-Light libraries in Rocq
 ---------------------------
 
-This [Rocq](https://rocq-prover.org/) library contains an automatic translation of the [HOL-Light](https://github.com/jrh13/hol-light) libraries [Multivariate/make_complex.ml](https://github.com/jrh13/hol-light/blob/master/Multivariate/make_complex.ml) and [Logic/make.ml](https://github.com/jrh13/hol-light/blob/master/Logic/make.ml) with various HOL-Light types and functions [mapped](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/mappings.lp) to the corresponding types and functions of the Rocq standard or Mathcomp libraries so that, for instance, a HOL-Light theorem on HOL-Light real numbers is translated to a Rocq theorem on Rocq real numbers. The provided theorems can therefore be readily used within other Rocq developments based on the Rocq mathcomp library. More types and functions need to be aligned though (see below how to contribute). The translation has been done using [hol2dk](https://github.com/Deducteam/hol2dk) to extract and translate HOL-Light proofs to Lambdapi files, and [lambdapi](https://github.com/Deducteam/lambdapi) to translate Lambdapi files to Rocq files.
+This [Rocq](https://rocq-prover.org/) library contains an automatic translation of the [HOL-Light](https://github.com/jrh13/hol-light) library [Multivariate/make_complex.ml](https://github.com/jrh13/hol-light/blob/master/Multivariate/make_complex.ml) with many HOL-Light types and functions [replaced](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/mappings.lp) by the corresponding types and functions of the Rocq [standard](https://rocq-prover.org/stdlib/), [math-comp](https://github.com/math-comp/math-comp) and [math-comp-analysis](https://github.com/math-comp/analysis) libraries so that, for instance, a HOL-Light theorem on HOL-Light real numbers is translated to a Rocq theorem on Rocq real numbers. The provided theorems can therefore be readily used within other Rocq developments based on the Rocq math-comp library. More types and functions can be aligned (see below how to contribute). The translation has been done using [hol2dk](https://github.com/Deducteam/hol2dk) to extract and translate HOL-Light proofs to Lambdapi files, and [lambdapi](https://github.com/Deducteam/lambdapi) to translate Lambdapi files to Rocq files.
 
-It contains more than 20,000 theorems on arithmetic, wellfounded relations,
-lists, real numbers, integers, basic set theory, permutations, group
-theory, matroids, metric spaces, homology, vectors, determinants,
-topology, convex sets and functions, paths, polytopes, Brouwer degree,
-derivatives, Clifford algebra, integration, measure theory, complex
-numbers and analysis, transcendental numbers, real analysis, complex
-line integrals, etc. See HOL-Light files for more details.
+This library contains more than 20,000 theorems on arithmetic,
+wellfounded relations, lists, real numbers, integers, basic set
+theory, permutations, group theory, matroids, metric spaces, homology,
+vectors, determinants, topology, convex sets and functions, paths,
+polytopes, Brouwer degree, derivatives, Clifford algebra, integration,
+measure theory, complex numbers and analysis, transcendental numbers,
+real analysis, complex line integrals, etc. See HOL-Light files for
+more details.
 
-**Reproducibility**
+**Installation using [opam](https://opam.ocaml.org/)**
 
-The translated theorems are provided as axioms in order to have a fast Require because the proofs currently extracted from HOL-Light are very big (91 Gb) and not very informative for they are low level (the translation is done at the kernel level, not at the source level). If you are skeptical, you can however generate and check them again by using the script [reproduce](https://github.com/Deducteam/rocq-hollight/blob/main/reproduce). If everything works well, the proofs will be in the directory `tmp/output`. Their verification by Rocq takes about 1 full day on an Intel Core i9-13950HX with 32 processors and 128 Gb RAM.
+```
+opam repo add rocq-released https://rocq-prover.org/opam/released
+opam install rocq-hollight
+```
 
-**Definition alignments**
+**Usage in a Rocq file**
 
-The types and functions currently [aligned](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/mappings.lp) are:
-- types: unit, prod, list, option, sum, ascii, N, R, Z
-- functions on N: pred, add, mul, pow, le, lt, ge, gt, max, min, sub, div, modulo, even, odd, factorial
-- functions on Z: IZR, le, lt, ge, gt, opp, add, sub, mul, abs, sgn, max, min, pow, div, rem, divide, coprime, gcd, lcm
-- functions on list: app, rev, map, removelast, In, hd, tl
-- functions on R: Rle, Rplus, Rmult, Rinv, Ropp, Rabs, Rdiv, Rminus, Rge, Rgt, Rlt, Rmax, Rmin, IZR, Rsgn, Rmod_eq, Rpow
-
-Your help is welcome to align more functions!
-
-**How to contribute?**
-
-The following instructions are for Multivariate translation/subfolder, but can be transposed for other subfolders.
-
-You can easily contribute by proving the correctness of more mappings in Rocq:
-
-- Look in [Multivariate/terms.v](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/terms.v) for the definition of a function symbol, say f, that you want to replace; note that it is followed by a lemma f_DEF stating what f is equal to.
-
-- Copy and paste in [Multivariate/mappings.v](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/mappings.v) the lemma f_DEF, and try to prove it if f is replaced by your own function.
-  + If the function comes from a file outside the Multivariate library (e.g. in one of the files from the base HOL-Light library or from HOL-Light's Library/analysis.ml file), you could also try to put the lemma in an earlier file (e.g. [HOL/mappings.v](https://github.com/Deducteam/rocq-hollight/blob/main/HOL/mappings.v) or [Library/analysis.v](https://github.com/Deducteam/rocq-hollight/blob/main/Library/analysis.v))
-  + A wide set of helper tactics is available in [init.v](https://github.com/Deducteam/rocq-hollight/blob/main/init.v#L478) that are made for working with HOL-Light functions and could be worth looking up.
-
-- Create a [pull request](https://github.com/Deducteam/rocq-hollight/pulls).
-
-You can also propose to change the mapping of some type in one of the mappings files. Every HOL-Light type `A` is axiomatized as being isomorphic to the subset of elements `x` of some already defined type `B` that satisfies some property `p:B->Prop`. `A` can always be mapped to the Rocq type `{x:B|p(x)}` (see [init.v](https://github.com/Deducteam/rocq-hollight/blob/main/init.v#L306)) but it is possible to map it to some more convenient type `A'` by defining two functions:
-
-- `mk:B->A'`
-
-- `dest:A'->B`
-
-and proving two lemmas:
-
-- `mk_dest x: mk (dest x) = x`
-
-- `dest_mk x: P x = (dest (mk x) = x)`
-
-showing that `A'` is isomorphic to `{x:B|p(x)}`.
+```
+From HOLLight Require Import aligned_theorems.
+Check thm_DIV_DIV.
+```
 
 **Axioms used**
 
@@ -70,21 +42,46 @@ Lemma classic : forall P:Prop, P \/ ~ P.
 Lemma Prop_irrelevance : forall (P:Prop) (p1 p2:P), p1 = p2.
 ```
 
-**Installation using [opam](https://opam.ocaml.org/)**
+**Reproducibility**
 
-Dependencies: [rocq-equations](https://github.com/rocq-prover/equations), [rocq-mathcomp-analysis-stdlib](https://github.com/math-comp/analysis/tree/master/reals_stdlib), [rocq-mathcomp-zify](https://github.com/math-comp/mczify), [coq-fourcolor-reals](https://github.com/coq-community/fourcolor)
+The translated theorems are provided as axioms in order to have a fast Require because the proofs currently extracted from HOL-Light are very big (91 Gb) and not very informative for they are low level (the translation is done at the kernel level, not at the source level). If you are skeptical, you can however generate and check them again by using the script [reproduce](https://github.com/Deducteam/rocq-hollight/blob/main/reproduce). If everything works well, the proofs will be in the directory `tmp/output`. Their verification by Rocq takes about 1 full day on an Intel Core i9-13950HX with 32 processors and 128 Gb RAM.
 
-```
-opam repo add rocq-released https://rocq-prover.org/opam/released
-opam install rocq-hollight
-```
+**Alignments**
 
-**Usage in a Rocq file**
+The types and functions currently [aligned](https://github.com/Deducteam/rocq-hollight/blob/main/Multivariate/mappings.lp) are:
+- types: unit, prod, list, option, sum, ascii, N, R, Z
+- functions on N: pred, add, mul, pow, le, lt, ge, gt, max, min, sub, div, modulo, even, odd, factorial
+- functions on Z: IZR, le, lt, ge, gt, opp, add, sub, mul, abs, sgn, max, min, pow, div, rem, divide, coprime, gcd, lcm
+- functions on list: app, rev, map, removelast, In, hd, tl
+- functions on R: Rle, Rplus, Rmult, Rinv, Ropp, Rabs, Rdiv, Rminus, Rge, Rgt, Rlt, Rmax, Rmin, IZR, Rsgn, Rmod_eq, Rpow
 
-```
-Require Import HOLLight.Multivariate.theorems.
-Check thm_DIV_DIV.
-```
+Your help is welcome to align more functions!
+
+**How to contribute?**
+
+You can easily contribute by proving the correctness of more mappings in Rocq:
+
+<!-- TODO: not clear until alignments are better organized -->
+- Look in [alignments.v](https://github.com/Deducteam/rocq-hollight/blob/main/alignments.v) for the definition of a function symbol, say f, that you want to replace; note that it is followed by a lemma f_def stating what f is equal to.
+
+- Prove the lemma f_def if f is replaced by your own function. Then, replace the field theory.f from the definition of T_of_R with your function or expression 
+  + A wide set of helper tactics is [available](https://github.com/Deducteam/rocq-hollight/blob/main/alignments.v#L140) that are made for working with HOL-Light functions and could be worth looking up.
+
+- Create a [pull request](https://github.com/Deducteam/rocq-hollight/pulls).
+
+You can also propose to change the mapping of some type. Every HOL-Light type `A` is axiomatized as being isomorphic to the subset of elements `x` of some already defined type `B` that satisfies some property `p:B->Prop`. `A` can always be mapped to the Rocq type `{x:B|p(x)}` (see [alignments.v](https://github.com/Deducteam/rocq-hollight/blob/main/alignments.v#L1263)) but it is possible to map it to some more convenient type `A'` by defining two functions:
+
+- `mk:B->A'`
+
+- `dest:A'->B`
+
+and proving two lemmas:
+
+- `mk_dest x: mk (dest x) = x`
+
+- `dest_mk x: P x = (dest (mk x) = x)`
+
+showing that `A'` is isomorphic to `{x:B|p(x)}`.
 
 **Bibliography**
 
