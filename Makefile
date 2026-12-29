@@ -12,8 +12,11 @@ rocq.mk: _CoqProject
 
 VFILES := $(wildcard *.v)
 
+WARNINGS=-notation-overridden -notation-incompatible-prefix -ambiguous-paths -redundant-canonical-projection
+
 _CoqProject: $(VFILES)
 	echo -R . $(LIBNAME) $^ > $@
+	$(foreach w,$(WARNINGS),echo -arg -w -arg $(w) >> $@;)
 
 .PHONY: clean
 clean: rocq.mk
