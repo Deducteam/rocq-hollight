@@ -12,7 +12,7 @@ usage: ./`basename $0` LIB [STAGE]
 create the subdirectory ./tmp, install in it the necessary software,
 and generate, translate and check the proofs of the HOL-Light LIB
 
-LIB: Real_With_nat, Real_With_N, HOL, Multivariate, Unif or Logic
+LIB: arith, real, hol, Multivariate or Logic
 
 STAGE:
 __EOF__
@@ -141,11 +141,9 @@ patch_hollight() {
 
 gen_hollight_file() {
     case $library in
-        Real_With_N|Real_With_nat)
+        arith|real)
             awk "/^loads \"real.ml\"/{print;RM=1;next}/^loads /{if(RM)next}{print}" hol_lib.ml > hol_lib_upto_real.ml
             sed -e "s/hol_lib.ml/hol_lib_upto_real.ml/" hol.ml > $hollight_file;;
-        Unif)
-            awk '/^loadt "Logic\/unif.ml"/{print;RM=1;next}/^loadt /{if(RM)next}{print}' Logic/make.ml > $hollight_file;;
         *);;
     esac
 }
