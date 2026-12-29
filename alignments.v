@@ -1,4 +1,7 @@
- From fourcolor.reals Require Import real realcategorical.
+(* Disable the warnings triggered by the imported libraries themselves. *)
+Set Warnings "-notation-overridden,-notation-incompatible-prefix".
+Set Warnings "-ambiguous-paths".
+From fourcolor.reals Require Import real realcategorical.
 (* Importing things in an order so that real.Real does not override important
    definitions. *)
 Import real.Real.
@@ -13,14 +16,22 @@ From mathcomp Require Import arithmetic_tactic.
 From mathcomp Require Import interval_inference all_classical classical_sets.
 From mathcomp Require Import set_interval wochoice.
 
+(* Harmless: HB instances declared on aliases of types (pointed, toptype)
+   generate canonical projections that already exist. *)
+Set Warnings "-redundant-canonical-projection".
+
 (* Override the instance in pseudometric_structure.v from mathcomp analysis.
    More general (defined only for zmodtypes there) *)
+#[non_forgetful_inheritance]
 HB.instance Definition _ (G : Algebra.ChoiceBaseAddUMagma.type) :=
   isPointed.Build G 0%R.
 
 From mathcomp Require Import topology normedtype reals derive realfun.
 Import preorder.Order Order.TTheory GRing GRing.Theory Num.Theory Logic.
 From HOLLight Require Import HOLLight parametrized_theorems.
+Set Warnings "notation-overridden,notation-incompatible-prefix".
+Set Warnings "ambiguous-paths".
+
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -106,7 +117,8 @@ Qed.
 (* To use for Types that can be infered as pointedTypes or ChoiceBaseAddUMagmas.
    For example, G : zmodType cannot be infered as Type', but G%' can, same for nat%'. *)
 
-Notation "T '%' '":= ltac:(exact (T : pointedType) || exact ((T : Algebra.ChoiceBaseAddUMagma.type) : pointedType)).
+Notation "T '%' '":= ltac:(exact (T : pointedType) || exact ((T : Algebra.ChoiceBaseAddUMagma.type) : pointedType))
+  (only parsing).
 
 Definition COND_dep (Q: Prop) (C: Type) (f1: Q -> C) (f2: ~Q -> C) : C :=
   match pselect Q with
@@ -123,6 +135,7 @@ Defined.
 
 Global Definition ε (A : Type') (P : A -> Prop) : A := εT point P.
 
+#[warnings="-ambiguous-paths"]
 Coercion asbool : Sortclass >-> bool.
 
 Definition COND (A : Type') (P : Prop) (x y : A) := if P then x else y.
@@ -272,9 +285,11 @@ Ltac move_gen_fun := move/gen_fun5 || move/gen_fun4 || move/gen_fun3
 Notation "'[' 'funext' ']'" := ltac:(lazymatch goal with
   | |- _ = _ -> _ =>
     fail "top assumption is an equality, no extensionality can apply"
-  | |- _ => move_gen_fun end).
+  | |- _ => move_gen_fun end)
+  (only parsing).
 
-Notation "'[' 'gen' ']'" := ltac:(try move/[funext] ; move_gen_fun).
+Notation "'[' 'gen' ']'" := ltac:(try move/[funext] ; move_gen_fun)
+  (only parsing).
 
 (****************************************************************************)
 (* specialize the top assumption during intros [move=> ... /[spec x] *)
@@ -282,20 +297,25 @@ Notation "'[' 'gen' ']'" := ltac:(try move/[funext] ; move_gen_fun).
 
 Ltac spec_tactic x := let H := fresh "_top_" in move=>H ; move:{H}(H x).
 
-Notation "'[' 'spec' specarg1 ']'" := ltac:(spec_tactic specarg1).
+Notation "'[' 'spec' specarg1 ']'" := ltac:(spec_tactic specarg1)
+  (only parsing).
 
-Notation "'[' 'spec' specarg1 | specarg2 ']'" := ltac:( spec_tactic specarg1 ; spec_tactic specarg2).
+Notation "'[' 'spec' specarg1 | specarg2 ']'" := ltac:( spec_tactic specarg1 ; spec_tactic specarg2)
+  (only parsing).
 
 Notation "'[' 'spec' specarg1 | specarg2 | specarg3 ']'" :=
-  ltac:(spec_tactic specarg1 ; spec_tactic specarg2 ; spec_tactic specarg3).
+  ltac:(spec_tactic specarg1 ; spec_tactic specarg2 ; spec_tactic specarg3)
+  (only parsing).
 
 Notation "'[' 'spec' ']'" :=
   ltac:(unfold all,imp ; let H := fresh "_top_" in let arg := fresh "x" in lazymatch goal with
   | |- (forall _: ?A, _) -> _ => have arg : A ;
     last (move=>H ; move:{H} arg (H arg) ; try move=> _)
-  | |- _ => fail "not a product type in top assumption" end).
+  | |- _ => fail "not a product type in top assumption" end)
+  (only parsing).
 
-Notation "'[' 'spec' 'by' [ ] ']'" := ltac:(move/[spec] ; first by []).
+Notation "'[' 'spec' 'by' [ ] ']'" := ltac:(move/[spec] ; first by [])
+  (only parsing).
 
 (****************************************************************************)
 (* replaces [ε ?P] with x such that [P x], adding [exists x, P x] as a goal *)
@@ -834,7 +854,7 @@ Ltac _mk_dest_record := finv_inv_l ; instance_uniqueness.
    or the converse. *)
 
 Ltac and_arrow := try (rw/all/imp=> * ; full_destruct ; match goal with
-  | Hyp : _ |- _ => exact: Hyp end).
+  | Hyp : _ |- _ => exact: (Hyp) end).
 
 (* finv_inv_r gives us two goals, we can only fully automate one :
    [exists r' : T, _dest r' = r -> (P1 /\ P2 /\ ... /\ Pn') r]
@@ -8830,7 +8850,8 @@ Proof.
   by move=> ? ; apply/rowP => -[].
 Qed.
 
-Notation "'[' 'rowE' ']'" := ltac:(apply: rowE).
+Notation "'[' 'rowE' ']'" := ltac:(apply: rowE)
+  (only parsing).
 
 Lemma lambda_def {A B : Type'} : heq (@lambda A B) (fun h94688 : nat -> A => @ε (cart A B) (fun f : cart A B => all (fun i : nat%' => (hand (le (NUMERAL (BIT1 h0)) i) (le i (@dimindex B (@UNIV B)))) -> heq (@dollar A B f i) (h94688 i)))).
 Proof.
@@ -9746,12 +9767,12 @@ Definition toptype {A : Type'} (T : Topology_record A) : Type := pointed A.
 Section ptop_toptype.
 
 Context A (T0 : Topology A).
-Local Notation T := (toptype T0).
+Local Abbreviation T := (toptype T0).
 
 Definition large_open_in : set_system T :=
   [set U | open_in T0 (U `&` topspace T0)].
 
-Local Notation lop := large_open_in.
+Local Abbreviation lop := large_open_in.
 
 Lemma lopT : lop setT.
 Proof. rw/lop/= setTI ; exact: topspace_open. Qed.
@@ -13399,6 +13420,7 @@ Definition T_of_R : theory.HOLTheory := {|
 |}.
 End Reals.
 
+#[warnings="-notation-overridden"]
 From Stdlib Require Import Reals.
 From mathcomp Require Import Rstruct_topology.
 Definition default_T := T_of_R Reals.Rdefinitions.R.
@@ -15246,5 +15268,6 @@ Ltac simp_thm_tac thm :=
   | realType -> ?Thm => exact (@thm default_T : Thm)
   | _ => exact (@param_res : ParamThm) end.
 
-Notation "'simp_thm' T" := ltac:(simp_thm_tac T) (at level 1).
+Notation "'simp_thm' T" := ltac:(simp_thm_tac T)
+  (at level 1, only parsing).
 End theorem_simplification.
