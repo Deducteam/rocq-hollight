@@ -16,12 +16,16 @@ WARNINGS=-notation-overridden -notation-incompatible-prefix -ambiguous-paths -re
 
 _CoqProject: $(VFILES)
 	echo -R . $(LIBNAME) $^ > $@
-	$(foreach w,$(WARNINGS),echo -arg -w -arg $(w) >> $@;)
 
 .PHONY: clean
 clean: rocq.mk
 	$(MAKE) -f rocq.mk $@
 	rm -f _CoqProject rocq.mk rocq.mk.conf META.$(PACKAGE)
+
+ALIGNMENTSFLAGS=$(foreach w,$(WARNINGS),-w $(w))
+alignments.vo:
+	@echo $(MAKE) -f rocq.mk $@
+	@$(MAKE) COQEXTRAFLAGS="$(ALIGNMENTSFLAGS)" -f rocq.mk $@
 
 %:
 	$(MAKE) -f rocq.mk $@
