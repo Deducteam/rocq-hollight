@@ -30,7 +30,7 @@ error() { echo error: $1; echo; usage; exit 1; }
 
 hollight_version=3.1.0
 hollight_commit=Release-3.1.0
-hol2dk_commit=120b1cd # > 2.1.0
+hol2dk_commit=0569fb5 # > 2.1.0
 lambdapi_commit=d4d7c82f # > 4.0.0
 camlp5_version=8.03.06
 ocaml_version=5.3.0
@@ -164,8 +164,6 @@ config_output_dir() {
     cd $output
     if test -f Makefile; then make clean-all; fi
     hol2dk config $hollight_file $root_path ../../$vfile --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
-    rm -f Makefile
-    ln -s ../../hol2dk.mk Makefile
     cd ..
 }
 
