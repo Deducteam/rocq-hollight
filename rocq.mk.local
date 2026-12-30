@@ -1,3 +1,5 @@
+# Makefile included by rocq.mk
+
 # Do not compile these two files at the same time: each one needs about
 # 11 GB of memory, which is too much for GitHub runners limited to 16Go.
 theory.vo: | make_complex_param.vo
