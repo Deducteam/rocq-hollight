@@ -11,6 +11,7 @@ on:
       - '**.v'
       - 'opam'
       - 'Makefile'
+      - 'rocq.mk.local'
   push:
     branches: [main]
     paths:
@@ -19,6 +20,7 @@ on:
       - '**.v'
       - 'opam'
       - 'Makefile'
+      - 'rocq.mk.local'
   workflow_dispatch:
 
 # cancel a run when it is superseded by a new one on the same branch

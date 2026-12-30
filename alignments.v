@@ -1,6 +1,3 @@
-(* Disable the warnings triggered by the imported libraries themselves. *)
-Set Warnings "-notation-overridden,-notation-incompatible-prefix".
-Set Warnings "-ambiguous-paths".
 From fourcolor.reals Require Import real realcategorical.
 (* Importing things in an order so that real.Real does not override important
    definitions. *)
@@ -16,10 +13,6 @@ From mathcomp Require Import arithmetic_tactic.
 From mathcomp Require Import interval_inference all_classical classical_sets.
 From mathcomp Require Import set_interval wochoice.
 
-(* Harmless: HB instances declared on aliases of types (pointed, toptype)
-   generate canonical projections that already exist. *)
-Set Warnings "-redundant-canonical-projection".
-
 (* Override the instance in pseudometric_structure.v from mathcomp analysis.
    More general (defined only for zmodtypes there) *)
 #[non_forgetful_inheritance]
@@ -29,8 +22,6 @@ HB.instance Definition _ (G : Algebra.ChoiceBaseAddUMagma.type) :=
 From mathcomp Require Import topology normedtype reals derive realfun.
 Import preorder.Order Order.TTheory GRing GRing.Theory Num.Theory Logic.
 From HOLLight Require Import HOLLight parametrized_theorems.
-Set Warnings "notation-overridden,notation-incompatible-prefix".
-Set Warnings "ambiguous-paths".
 
 Set Implicit Arguments.
 Unset Strict Implicit.
