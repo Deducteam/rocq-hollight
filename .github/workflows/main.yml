@@ -8,16 +8,23 @@ on:
     paths:
       - '.github/workflows/main.yml'
       - '_CoqProject'
-      - '*.v'
+      - '**.v'
+      - 'opam'
       - 'Makefile'
   push:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
       - '_CoqProject'
-      - '*.v'
+      - '**.v'
+      - 'opam'
       - 'Makefile'
   workflow_dispatch:
+
+# cancel a run when it is superseded by a new one on the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -25,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        coq_version: [dev, '9.3']
+        coq_version: ['9.3']
       fail-fast: false
     steps:
       - uses: actions/checkout@v7

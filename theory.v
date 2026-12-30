@@ -1,4 +1,5 @@
 Require Import HOLLight.HOLLight.
+Set Primitive Projections.
 Record HOLTheory := {
   heq : forall {A : Type'}, A -> A -> Prop;
   mk_choice : forall {A : Type'}, (A -> Prop) -> A;
