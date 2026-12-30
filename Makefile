@@ -1,7 +1,9 @@
 LIBNAME=HOLLight
 PACKAGE=rocq-hollight
 
-.SUFFIXES:
+# FIXME: set to -j1 for github CI to pass
+# because github runners are limited to 16Go of memory
+MAKEFLAGS += -r -k -j1 #$(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
 
 .PHONY: default
 default: rocq.mk
@@ -20,5 +22,5 @@ clean: rocq.mk
 	$(MAKE) -f rocq.mk $@
 	rm -f _CoqProject rocq.mk rocq.mk.conf META.$(PACKAGE)
 
-%:
+%: rock.mk
 	$(MAKE) -f rocq.mk $@
