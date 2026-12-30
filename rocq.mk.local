@@ -1,0 +1,11 @@
+# Do not compile these two files at the same time: each one needs about
+# 11 GB of memory, which is too much for GitHub runners limited to 16Go.
+theory.vo: | make_complex_param.vo
+
+# Flags for alignments.v only. COQEXTRAFLAGS cannot be used here because
+# rocq.mk expands it globally. "private" is for not passing the flags to
+# the dependencies.
+alignments.vo alignments.glob alignments.vos alignments.vok: \
+  private COQFLAGS += -w -notation-overridden \
+    -w -notation-incompatible-prefix -w -ambiguous-paths \
+    -w -redundant-canonical-projection
